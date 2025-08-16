@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
 import { UserPlus, Users } from 'lucide-react';
 import { Separator } from '../ui/separator';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -49,6 +49,12 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
 
     const DriverCard = ({ driver }: { driver: Driver }) => {
         const team = getTeamById(driver.teamId);
+        const [localRating, setLocalRating] = useState(driver.rating);
+
+        useEffect(() => {
+            setLocalRating(driver.rating);
+        }, [driver.rating]);
+
         return (
              <Card key={driver.id} className="bg-card/80 border-border/60 flex flex-col">
                 <CardHeader>
@@ -93,14 +99,15 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
                 </CardHeader>
                 <CardContent className="flex-grow flex flex-col justify-end">
                 <div className="space-y-3">
-                    <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {driver.rating.toFixed(1)}</Label>
+                    <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {localRating.toFixed(1)}</Label>
                     <Slider
                     id={`driver-${driver.id}-rating`}
                     min={1}
                     max={10}
                     step={0.1}
-                    value={[driver.rating]}
-                    onValueChange={(value) => onDriverRatingChange(driver.id, value[0])}
+                    value={[localRating]}
+                    onValueChange={(value) => setLocalRating(value[0])}
+                    onValueCommit={(value) => onDriverRatingChange(driver.id, value[0])}
                     />
                 </div>
                 </CardContent>
