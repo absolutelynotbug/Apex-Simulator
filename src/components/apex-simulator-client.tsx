@@ -46,6 +46,7 @@ import {
   TrendingDown,
   History,
   FastForward,
+  Calendar,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -82,6 +83,7 @@ export function ApexSimulatorClient({
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
+  const [seasonNumber, setSeasonNumber] = useState<number>(1);
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -231,6 +233,7 @@ export function ApexSimulatorClient({
        setTeams(finalTeams);
        setDrivers(finalDrivers);
        setSeasonResult(finalSeasonResult);
+       setSeasonNumber(prev => prev + 9); // Fast-forward 9 seasons, then simulate the 10th
        toast({
           title: "10 Seasons Later...",
           description: "The grid has evolved over a decade. Check out the results!",
@@ -269,6 +272,7 @@ export function ApexSimulatorClient({
       }));
 
       setTeams(newTeams);
+      setSeasonNumber(prev => prev + 1);
       toast({
         title: 'New Season!',
         description:
@@ -294,6 +298,7 @@ export function ApexSimulatorClient({
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
     setSelectedPreset('Current Season');
+    setSeasonNumber(1);
     toast({
       title: 'Reset Complete',
       description: 'The simulator has been reset to its initial state.',
@@ -308,6 +313,7 @@ export function ApexSimulatorClient({
         setSelectedPreset(presetName);
         setSeasonResult(null);
         setOffSeasonActivity([]);
+        setSeasonNumber(1);
         toast({
             title: `Loaded ${preset.name}`,
             description: 'The grid has been updated to the selected season preset.',
@@ -425,15 +431,27 @@ export function ApexSimulatorClient({
 
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-      <header className="flex items-center gap-4 mb-8">
-        <Logo className="h-10 w-10" />
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
-            Apex Simulator
-          </h1>
-          <p className="text-muted-foreground">
-            Craft your own F1 reality. Adjust ratings, simulate seasons.
-          </p>
+      <header className="flex justify-between items-start mb-8">
+        <div className="flex items-center gap-4">
+            <Logo className="h-10 w-10" />
+            <div>
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
+                Apex Simulator
+            </h1>
+            <p className="text-muted-foreground">
+                Craft your own F1 reality. Adjust ratings, simulate seasons.
+            </p>
+            </div>
+        </div>
+        <div className="flex flex-col items-end">
+          <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
+            <Calendar size={18} />
+            <span>Season: {seasonNumber}</span>
+          </div>
+          <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
+            <RefreshCw size={12} className="mr-1" />
+            Reset Simulation
+          </Button>
         </div>
       </header>
 
