@@ -11,7 +11,7 @@ export async function runSimulation(
   const driverPoints: { [key: number]: number } = Object.fromEntries(drivers.map(d => [d.id, 0]));
   const constructorPoints: { [key: number]: number } = Object.fromEntries(teams.map(t => [t.id, 0]));
 
-  const raceResults: RaceResult[] = [];
+  const raceResultsPromises: Promise<RaceResult>[] = [];
 
   for (const race of races) {
     const raceRanking: { driver: Driver; score: number }[] = [];
@@ -52,18 +52,20 @@ export async function runSimulation(
         keyEvents += ` The main rivals battled fiercely behind the leader.`
     }
 
-    const narrativeResponse = await generateRaceNarrative({
+    const narrativePromise = generateRaceNarrative({
       raceName: race.name,
       winningDriver: winner.name,
       keyEvents,
-    });
-
-    raceResults.push({
+    }).then(narrativeResponse => ({
       raceName: race.name,
       podium: podium,
       narrative: narrativeResponse.narrative,
-    });
+    }));
+    
+    raceResultsPromises.push(narrativePromise);
   }
+
+  const raceResults = await Promise.all(raceResultsPromises);
 
   const driverStandings: DriverStanding[] = Object.entries(driverPoints)
     .map(([driverId, points]) => {
