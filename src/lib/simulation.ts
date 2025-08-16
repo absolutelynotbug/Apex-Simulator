@@ -3,6 +3,9 @@ import type { Team, Driver, Race, SeasonResult, DriverStanding, ConstructorStand
 
 const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 
+// Helper to introduce a delay
+const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
+
 export async function runSimulation(
   teams: Team[],
   drivers: Driver[],
@@ -11,7 +14,7 @@ export async function runSimulation(
   const driverPoints: { [key: number]: number } = Object.fromEntries(drivers.map(d => [d.id, 0]));
   const constructorPoints: { [key: number]: number } = Object.fromEntries(teams.map(t => [t.id, 0]));
 
-  const raceResultsPromises: Promise<RaceResult>[] = [];
+  const raceResults: RaceResult[] = [];
 
   for (const race of races) {
     const raceRanking: { driver: Driver; score: number }[] = [];
@@ -52,20 +55,29 @@ export async function runSimulation(
         keyEvents += ` The main rivals battled fiercely behind the leader.`
     }
 
-    const narrativePromise = generateRaceNarrative({
-      raceName: race.name,
-      winningDriver: winner.name,
-      keyEvents,
-    }).then(narrativeResponse => ({
-      raceName: race.name,
-      podium: podium,
-      narrative: narrativeResponse.narrative,
-    }));
-    
-    raceResultsPromises.push(narrativePromise);
-  }
+    // Process narrative generation sequentially to avoid rate limiting
+    try {
+        const narrativeResponse = await generateRaceNarrative({
+            raceName: race.name,
+            winningDriver: winner.name,
+            keyEvents,
+        });
 
-  const raceResults = await Promise.all(raceResultsPromises);
+        raceResults.push({
+            raceName: race.name,
+            podium: podium,
+            narrative: narrativeResponse.narrative,
+        });
+    } catch(e) {
+        console.error(`Failed to generate narrative for ${race.name}`, e);
+        // Add a placeholder narrative on failure
+         raceResults.push({
+            raceName: race.name,
+            podium: podium,
+            narrative: "An exciting race with many twists and turns.",
+        });
+    }
+  }
 
   const driverStandings: DriverStanding[] = Object.entries(driverPoints)
     .map(([driverId, points]) => {
