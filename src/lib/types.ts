@@ -73,3 +73,9 @@ export interface OffSeasonActivity {
   message: string;
   driverName: string;
 }
+
+export interface MultiSeasonSummary {
+  season: number;
+  driverChampion: string;
+  constructorChampion: string;
+}

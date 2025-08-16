@@ -10,11 +10,13 @@ import type {
   OffSeasonActivity,
   DriverStanding,
   Preset,
+  MultiSeasonSummary,
 } from '@/lib/types';
 import {
   simulateSeason,
   advanceToNextSeason,
   calculateTransfersAndRetirements,
+  simulateMultipleSeasons,
 } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,6 +46,7 @@ import {
   Shuffle,
   TrendingDown,
   History,
+  FastForward,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -53,6 +56,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { MultiSeasonResults } from './multi-season-results';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -80,6 +84,7 @@ export function ApexSimulatorClient({
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
+  const [multiSeasonSummary, setMultiSeasonSummary] = useState<MultiSeasonSummary[] | null>(null);
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -191,6 +196,7 @@ export function ApexSimulatorClient({
     setIsLoading(true);
     setSeasonResult(null);
     setOffSeasonActivity([]);
+    setMultiSeasonSummary(null);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -218,6 +224,28 @@ export function ApexSimulatorClient({
       setIsLoading(false);
     }
   };
+  
+  const handleMultiSeasonSimulation = async () => {
+     setIsLoading(true);
+     setSeasonResult(null);
+     setOffSeasonActivity([]);
+     setMultiSeasonSummary(null);
+     
+     try {
+       const summary = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10);
+       setMultiSeasonSummary(summary);
+     } catch(error) {
+        console.error('Multi-season simulation failed:', error);
+        toast({
+          title: 'Simulation Error',
+          description:
+            'Something went wrong during the multi-season simulation. Please try again.',
+          variant: 'destructive',
+        });
+     } finally {
+        setIsLoading(false);
+     }
+  }
 
   const handleNextSeason = async () => {
     if (!seasonResult) return;
@@ -246,6 +274,7 @@ export function ApexSimulatorClient({
           "Driver rosters and ratings have been updated for the new season.",
       });
       setSeasonResult(null);
+      setMultiSeasonSummary(null);
       setOffSeasonActivity([]);
     } catch (error) {
       console.error('Failed to advance to next season:', error);
@@ -262,6 +291,7 @@ export function ApexSimulatorClient({
     const defaultPreset = presets.find(p => p.name === 'Current Season')!;
     setSeasonResult(null);
     setOffSeasonActivity([]);
+    setMultiSeasonSummary(null);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
     setSelectedPreset('Current Season');
@@ -278,12 +308,124 @@ export function ApexSimulatorClient({
         setDrivers(preset.drivers);
         setSelectedPreset(presetName);
         setSeasonResult(null);
+        setMultiSeasonSummary(null);
         setOffSeasonActivity([]);
         toast({
             title: `Loaded ${preset.name}`,
             description: 'The grid has been updated to the selected season preset.',
         })
     }
+  }
+  
+  const ResultsView = () => {
+    if (multiSeasonSummary) {
+        return <MultiSeasonResults summary={multiSeasonSummary} onReset={handleResetToDefault} />;
+    }
+    if (seasonResult) {
+        return (
+             <div className="space-y-6 animate-in fade-in duration-500">
+              <div className="grid md:grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Wrench /> Next Season Setup
+                    </CardTitle>
+                    <CardDescription>
+                      Choose the impact of regulation changes for the upcoming season.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Select
+                      value={selectedRegulation}
+                      onValueChange={setSelectedRegulation}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Regulation Change" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {regulationChanges.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label} Regulations
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <div className="flex gap-2 w-full">
+                      <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
+                        {isProcessing ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Repeat className="mr-2 h-4 w-4" />
+                        )}
+                        Start Next Season
+                      </Button>
+                      <Button
+                        onClick={handleResetToDefault}
+                        variant="outline"
+                        className="w-full"
+                      >
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Reset
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+                 <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shuffle /> Off-Season Activity
+                    </CardTitle>
+                     <CardDescription>
+                      Driver retirements and transfers based on last season's results.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {isProcessing ? (
+                      <div className="flex items-center justify-center h-24">
+                         <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
+                      </div>
+                    ) : offSeasonActivity.length > 0 ? (
+                      <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
+                        {offSeasonActivity.map((activity, i) => (
+                          <li key={i} className="flex items-center gap-2">
+                             {activity.type === 'transfer' ? <ArrowRight size={14} className="text-primary"/> : <TrendingDown size={14} className="text-destructive" />}
+                             <p>{activity.message}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+              <Tabs defaultValue="drivers">
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
+                  <TabsTrigger value="constructors">
+                    Constructor Standings
+                  </TabsTrigger>
+                  <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                </TabsList>
+                <TabsContent value="drivers">
+                  <DriverStandingsTable
+                    standings={seasonResult.driverStandings}
+                    teams={teams}
+                    onDriverTeamChange={handleDriverTeamChange}
+                    onStandingsChange={handleStandingsChange}
+                  />
+                </TabsContent>
+                <TabsContent value="constructors">
+                  <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
+                </TabsContent>
+                <TabsContent value="recaps">
+                  <RaceRecaps results={seasonResult.raceResults} />
+                </TabsContent>
+              </Tabs>
+            </div>
+        )
+    }
+    return null;
   }
 
   return (
@@ -300,108 +442,7 @@ export function ApexSimulatorClient({
         </div>
       </header>
 
-      {seasonResult ? (
-        <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="grid md:grid-cols-2 gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Wrench /> Next Season Setup
-                </CardTitle>
-                <CardDescription>
-                  Choose the impact of regulation changes for the upcoming season.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Select
-                  value={selectedRegulation}
-                  onValueChange={setSelectedRegulation}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Regulation Change" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {regulationChanges.map((r) => (
-                      <SelectItem key={r.value} value={r.value}>
-                        {r.label} Regulations
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex gap-2 w-full">
-                  <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
-                    {isProcessing ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Repeat className="mr-2 h-4 w-4" />
-                    )}
-                    Start Next Season
-                  </Button>
-                  <Button
-                    onClick={handleResetToDefault}
-                    variant="outline"
-                    className="w-full"
-                  >
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Reset
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shuffle /> Off-Season Activity
-                </CardTitle>
-                 <CardDescription>
-                  Driver retirements and transfers based on last season's results.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isProcessing ? (
-                  <div className="flex items-center justify-center h-24">
-                     <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
-                  </div>
-                ) : offSeasonActivity.length > 0 ? (
-                  <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
-                    {offSeasonActivity.map((activity, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                         {activity.type === 'transfer' ? <ArrowRight size={14} className="text-primary"/> : <TrendingDown size={14} className="text-destructive" />}
-                         <p>{activity.message}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-          <Tabs defaultValue="drivers">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
-              <TabsTrigger value="constructors">
-                Constructor Standings
-              </TabsTrigger>
-              <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
-            </TabsList>
-            <TabsContent value="drivers">
-              <DriverStandingsTable
-                standings={seasonResult.driverStandings}
-                teams={teams}
-                onDriverTeamChange={handleDriverTeamChange}
-                onStandingsChange={handleStandingsChange}
-              />
-            </TabsContent>
-            <TabsContent value="constructors">
-              <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
-            </TabsContent>
-            <TabsContent value="recaps">
-              <RaceRecaps results={seasonResult.raceResults} />
-            </TabsContent>
-          </Tabs>
-        </div>
-      ) : (
+      {seasonResult || multiSeasonSummary ? <ResultsView /> : (
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <Card className="bg-card/50">
@@ -471,7 +512,7 @@ export function ApexSimulatorClient({
                   see who comes out on top.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-2">
                 <Button
                   size="lg"
                   className="w-full text-lg"
@@ -487,6 +528,25 @@ export function ApexSimulatorClient({
                     <>
                       <Play className="mr-2 h-5 w-5" />
                       Simulate Season
+                    </>
+                  )}
+                </Button>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className="w-full text-lg"
+                  onClick={handleMultiSeasonSimulation}
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Simulating...
+                    </>
+                  ) : (
+                    <>
+                      <FastForward className="mr-2 h-5 w-5" />
+                      Simulate 10 Seasons
                     </>
                   )}
                 </Button>
