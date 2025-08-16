@@ -32,11 +32,7 @@ export async function runSimulation(
     teams.map((t) => [t.id, 0])
   );
 
-  const narrativePromises: Promise<{
-    raceName: string;
-    podium: string[];
-    narrative: string;
-  }>[] = [];
+  const narrativePromises: Promise<RaceResult>[] = [];
 
   for (const race of races) {
     const raceRanking: { driver: Driver; score: number }[] = [];
@@ -168,69 +164,107 @@ export function handleDriverTransfers(
   currentDrivers: Driver[],
   teams: Team[]
 ): Driver[] {
-  let newDrivers = [...currentDrivers];
+  let newDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
+  const driverStandings = seasonResult.driverStandings;
 
-  const teamRatings = teams.reduce((acc, team) => {
-    acc[team.id] = team.performanceRating;
-    return acc;
-  }, {} as Record<number, number>);
+  const teamTiers = {
+    top: seasonResult.constructorStandings.slice(0, 3).map((t) => t.teamId),
+    mid: seasonResult.constructorStandings.slice(3, 7).map((t) => t.teamId),
+    bottom: seasonResult.constructorStandings.slice(7, 10).map((t) => t.teamId),
+  };
 
-  const driverScores = seasonResult.driverStandings
-    .map((ds) => {
-      const driver = newDrivers.find((d) => d.id === ds.driverId)!;
-      const teamRating = teamRatings[driver.teamId] || 5;
-      const score =
-        (ds.points * 1.0 + ds.wins * 10 + ds.podiums * 5 - ds.dnfs * 5) /
-        teamRating;
-      return {
-        driverId: ds.driverId,
-        teamId: driver.teamId,
-        score,
-        position: ds.position,
-      };
-    })
-    .sort((a, b) => b.score - a.score);
-
-  const topTeamIds = seasonResult.constructorStandings
-    .slice(0, 4)
-    .map((cs) => cs.teamId);
-  const bottomTeamIds = seasonResult.constructorStandings
-    .slice(-4)
-    .map((cs) => cs.teamId);
-
-  const underperformersInTopTeams = driverScores.filter(
-    (d) => topTeamIds.includes(d.teamId) && d.position > 10
-  );
-  const overperformersInBottomTeams = driverScores.filter(
-    (d) => bottomTeamIds.includes(d.teamId) && d.position <= 10
-  );
-
-  if (underperformersInTopTeams.length > 0 && overperformersInBottomTeams.length > 0) {
-    const driverToSwapOut = underperformersInTopTeams.sort(
-      (a, b) => b.position - a.position
-    )[0];
-    const driverToSwapIn = overperformersInBottomTeams.sort(
-      (a, b) => a.position - b.position
-    )[0];
-
-    if (
-      driverToSwapOut &&
-      driverToSwapIn &&
-      driverToSwapOut.teamId !== driverToSwapIn.teamId
-    ) {
-      const driverOutIndex = newDrivers.findIndex(
-        (d) => d.id === driverToSwapOut.driverId
-      );
-      const driverInIndex = newDrivers.findIndex(
-        (d) => d.id === driverToSwapIn.driverId
-      );
-
-      if (driverOutIndex > -1 && driverInIndex > -1) {
-        newDrivers[driverOutIndex].teamId = driverToSwapIn.teamId;
-        newDrivers[driverInIndex].teamId = driverToSwapOut.teamId;
+  const getDriverTier = (driverId: number): keyof typeof teamTiers | null => {
+    const driver = newDrivers.find((d) => d.id === driverId);
+    if (!driver) return null;
+    for (const tier in teamTiers) {
+      if (teamTiers[tier as keyof typeof teamTiers].includes(driver.teamId)) {
+        return tier as keyof typeof teamTiers;
       }
     }
+    return null;
+  };
+
+  const driversByTier = {
+    top: newDrivers.filter(
+      (d) => getDriverTier(d.id) === 'top'
+    ),
+    mid: newDrivers.filter(
+      (d) => getDriverTier(d.id) === 'mid'
+    ),
+    bottom: newDrivers.filter(
+      (d) => getDriverTier(d.id) === 'bottom'
+    ),
+  };
+
+  // Sort drivers within each tier by their championship position
+  for (const tier in driversByTier) {
+    driversByTier[tier as keyof typeof driversByTier].sort((a, b) => {
+      const posA = driverStandings.find(d => d.driverId === a.id)!.position;
+      const posB = driverStandings.find(d => d.driverId === b.id)!.position;
+      return posA - posB;
+    });
   }
+
+  // --- Transfer Logic ---
+  const transferProbability = 0.6; // 60% chance a transfer opportunity is taken
+
+  // 1. Potential swap between worst top-tier driver and best mid-tier driver
+  if (driversByTier.top.length > 0 && driversByTier.mid.length > 0 && Math.random() < transferProbability) {
+    const worstTopDriver = driversByTier.top[driversByTier.top.length - 1];
+    const bestMidDriver = driversByTier.mid[0];
+
+    // Condition: Worst top driver finished below the best mid driver
+    const worstTopPos = driverStandings.find(d => d.driverId === worstTopDriver.id)!.position;
+    const bestMidPos = driverStandings.find(d => d.driverId === bestMidDriver.id)!.position;
+
+    if (worstTopPos > bestMidPos) {
+      const driverOutIndex = newDrivers.findIndex(d => d.id === worstTopDriver.id);
+      const driverInIndex = newDrivers.findIndex(d => d.id === bestMidDriver.id);
+
+      const tempTeamId = newDrivers[driverOutIndex].teamId;
+      newDrivers[driverOutIndex].teamId = newDrivers[driverInIndex].teamId;
+      newDrivers[driverInIndex].teamId = tempTeamId;
+    }
+  }
+
+  // 2. Potential swap between worst mid-tier driver and best bottom-tier driver
+  if (driversByTier.mid.length > 0 && driversByTier.bottom.length > 0 && Math.random() < transferProbability) {
+    const worstMidDriver = driversByTier.mid[driversByTier.mid.length - 1];
+    const bestBottomDriver = driversByTier.bottom[0];
+    
+    // Condition: Worst mid driver finished below best bottom driver
+    const worstMidPos = driverStandings.find(d => d.driverId === worstMidDriver.id)!.position;
+    const bestBottomPos = driverStandings.find(d => d.driverId === bestBottomDriver.id)!.position;
+
+    if (worstMidPos > bestBottomPos) {
+       const driverOutIndex = newDrivers.findIndex(d => d.id === worstMidDriver.id);
+       const driverInIndex = newDrivers.findIndex(d => d.id === bestBottomDriver.id);
+
+       const tempTeamId = newDrivers[driverOutIndex].teamId;
+       newDrivers[driverOutIndex].teamId = newDrivers[driverInIndex].teamId;
+       newDrivers[driverInIndex].teamId = tempTeamId;
+    }
+  }
+
+  // 3. Potential swap for the absolute worst driver of the season
+  if (driversByTier.bottom.length > 1 && Math.random() < transferProbability) {
+     const lastPlaceDriver = driverStandings[driverStandings.length - 1];
+     const secondToLastPlaceDriver = driverStandings[driverStandings.length - 2];
+
+     // only swap if they are in different teams
+     const lastDriverInfo = newDrivers.find(d => d.id === lastPlaceDriver.driverId);
+     const secondLastDriverInfo = newDrivers.find(d => d.id === secondToLastPlaceDriver.driverId);
+     
+     if (lastDriverInfo && secondLastDriverInfo && lastDriverInfo.teamId !== secondLastDriverInfo.teamId) {
+        const driverOutIndex = newDrivers.findIndex(d => d.id === lastPlaceDriver.driverId);
+        const driverInIndex = newDrivers.findIndex(d => d.id === secondToLastPlaceDriver.driverId);
+
+        const tempTeamId = newDrivers[driverOutIndex].teamId;
+        newDrivers[driverOutIndex].teamId = newDrivers[driverInIndex].teamId;
+        newDrivers[driverInIndex].teamId = tempTeamId;
+     }
+  }
+
 
   return newDrivers;
 }
