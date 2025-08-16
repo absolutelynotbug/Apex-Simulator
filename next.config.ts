@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb',
-      // Allow up to 5 minutes for long-running actions
-      executionTimeout: 300, 
+      // Allow up to 10 minutes for long-running actions
+      executionTimeout: 600, 
     },
   },
   typescript: {
