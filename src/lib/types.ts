@@ -80,3 +80,11 @@ export interface MultiSeasonSummary {
   driverChampion: string;
   constructorChampion: string;
 }
+
+export interface DriverCareerStats {
+  driverId: number;
+  driverName: string;
+  wdcs: number;
+  wins: number;
+  lastTeam: { name: string; color: string } | null;
+}

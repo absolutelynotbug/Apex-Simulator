@@ -10,6 +10,7 @@ import type {
   OffSeasonActivity,
   DriverStanding,
   Preset,
+  DriverCareerStats,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -47,6 +48,7 @@ import {
   History,
   FastForward,
   Calendar,
+  BarChart,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -56,6 +58,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { CareerStatsTable } from './career-stats-table';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -75,6 +78,7 @@ export function ApexSimulatorClient({
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [drivers, setDrivers] = useState<Driver[]>(initialDrivers);
   const [seasonResult, setSeasonResult] = useState<SeasonResult | null>(null);
+  const [careerStats, setCareerStats] = useState<DriverCareerStats[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [offSeasonActivity, setOffSeasonActivity] = useState<OffSeasonActivity[]>([]);
@@ -195,6 +199,7 @@ export function ApexSimulatorClient({
     setIsLoading(true);
     setSeasonResult(null);
     setOffSeasonActivity([]);
+    setCareerStats([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -227,12 +232,14 @@ export function ApexSimulatorClient({
      setIsLoading(true);
      setSeasonResult(null);
      setOffSeasonActivity([]);
+     setCareerStats([]);
      
      try {
-       const { finalSeasonResult, finalTeams, finalDrivers } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10);
+       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10);
        setTeams(finalTeams);
        setDrivers(finalDrivers);
        setSeasonResult(finalSeasonResult);
+       setCareerStats(careerStats);
        setSeasonNumber(prev => prev + 9); // Fast-forward 9 seasons, then simulate the 10th
        toast({
           title: "10 Seasons Later...",
@@ -280,6 +287,7 @@ export function ApexSimulatorClient({
       });
       setSeasonResult(null);
       setOffSeasonActivity([]);
+      setCareerStats([]);
     } catch (error) {
       console.error('Failed to advance to next season:', error);
       toast({
@@ -295,6 +303,7 @@ export function ApexSimulatorClient({
     const defaultPreset = presets.find(p => p.name === 'Current Season')!;
     setSeasonResult(null);
     setOffSeasonActivity([]);
+    setCareerStats([]);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
     setSelectedPreset('Current Season');
@@ -313,6 +322,7 @@ export function ApexSimulatorClient({
         setSelectedPreset(presetName);
         setSeasonResult(null);
         setOffSeasonActivity([]);
+        setCareerStats([]);
         setSeasonNumber(1);
         toast({
             title: `Loaded ${preset.name}`,
@@ -323,6 +333,11 @@ export function ApexSimulatorClient({
   
   const ResultsView = () => {
     if (seasonResult) {
+        const TABS = ['drivers', 'constructors', 'recaps'];
+        if (careerStats.length > 0) {
+            TABS.push('career');
+        }
+
         return (
              <div className="space-y-6 animate-in fade-in duration-500">
               <div className="grid md:grid-cols-2 gap-4">
@@ -401,12 +416,18 @@ export function ApexSimulatorClient({
                 </Card>
               </div>
               <Tabs defaultValue="drivers">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className={`grid w-full grid-cols-${TABS.length}`}>
                   <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
                   <TabsTrigger value="constructors">
                     Constructor Standings
                   </TabsTrigger>
                   <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                  {TABS.includes('career') && (
+                     <TabsTrigger value="career">
+                        <BarChart className="mr-2" />
+                        Career Stats
+                    </TabsTrigger>
+                  )}
                 </TabsList>
                 <TabsContent value="drivers">
                   <DriverStandingsTable
@@ -422,6 +443,11 @@ export function ApexSimulatorClient({
                 <TabsContent value="recaps">
                   <RaceRecaps results={seasonResult.raceResults} />
                 </TabsContent>
+                {TABS.includes('career') && (
+                    <TabsContent value="career">
+                        <CareerStatsTable stats={careerStats} />
+                    </TabsContent>
+                )}
               </Tabs>
             </div>
         )

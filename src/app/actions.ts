@@ -14,6 +14,7 @@ import type {
   RegulationChange,
   OffSeasonActivity,
   DriverStanding,
+  DriverCareerStats,
 } from '@/lib/types';
 
 export async function simulateSeason(
@@ -91,14 +92,45 @@ export async function simulateMultipleSeasons(
   races: Race[],
   regulationChanges: RegulationChange[],
   numSeasons: number
-): Promise<{finalSeasonResult: SeasonResult, finalTeams: Team[], finalDrivers: Driver[]}> {
+): Promise<{
+  finalSeasonResult: SeasonResult,
+  finalTeams: Team[],
+  finalDrivers: Driver[],
+  careerStats: DriverCareerStats[]
+}> {
   let currentTeams = JSON.parse(JSON.stringify(initialTeams));
   let currentDrivers = JSON.parse(JSON.stringify(initialDrivers));
+  const allDriversEver: Driver[] = [...currentDrivers];
   
+  const careerStats: Map<number, DriverCareerStats> = new Map(
+    initialDrivers.map(d => [d.id, {
+      driverId: d.id,
+      driverName: d.name,
+      wins: 0,
+      wdcs: 0,
+      lastTeam: null
+    }])
+  );
+
   // Simulate n-1 seasons in the background
   for (let i = 0; i < numSeasons - 1; i++) {
     // 1. Simulate the season without narratives
     const seasonResult = await runSimulation(currentTeams, currentDrivers, races, false);
+
+    // Update career stats
+    seasonResult.driverStandings.forEach(standing => {
+      if (careerStats.has(standing.driverId)) {
+        const stats = careerStats.get(standing.driverId)!;
+        stats.wins += standing.wins;
+        if (standing.position === 1) {
+          stats.wdcs += 1;
+        }
+        const team = currentTeams.find(t => t.name === standing.teamName);
+        if (team) {
+            stats.lastTeam = { name: team.name, color: team.color };
+        }
+      }
+    });
 
     // 2. Handle off-season transfers and retirements
     const { driversForNextSeason } = await calculateTransfersAndRetirements(
@@ -136,9 +168,33 @@ export async function simulateMultipleSeasons(
   // Simulate the final season with full details and narratives
   const finalSeasonResult = await runSimulation(currentTeams, currentDrivers, races, true);
 
+  // Update career stats for the final season
+  finalSeasonResult.driverStandings.forEach(standing => {
+      if (careerStats.has(standing.driverId)) {
+        const stats = careerStats.get(standing.driverId)!;
+        stats.wins += standing.wins;
+        if (standing.position === 1) {
+          stats.wdcs += 1;
+        }
+        const team = currentTeams.find(t => t.name === standing.teamName);
+        if (team) {
+            stats.lastTeam = { name: team.name, color: team.color };
+        }
+      }
+  });
+
+  const sortedStats = Array.from(careerStats.values())
+    .filter(s => s.wins > 0 || s.wdcs > 0)
+    .sort((a,b) => {
+        if(b.wdcs !== a.wdcs) return b.wdcs - a.wdcs;
+        return b.wins - a.wins;
+    })
+    .slice(0,10);
+
   return {
     finalSeasonResult,
     finalTeams: currentTeams,
     finalDrivers: currentDrivers,
+    careerStats: sortedStats,
   };
 }
