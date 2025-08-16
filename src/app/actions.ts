@@ -4,6 +4,7 @@ import {
   runSimulation,
   handleDriverTransfers,
   handleRatingChanges,
+  handleRetirementsAndAging,
 } from '@/lib/simulation';
 import type {
   Team,
@@ -11,7 +12,7 @@ import type {
   Race,
   SeasonResult,
   RegulationChange,
-  DriverTransfer,
+  OffSeasonActivity,
   DriverStanding,
 } from '@/lib/types';
 
@@ -24,15 +25,43 @@ export async function simulateSeason(
   return result;
 }
 
-export async function calculateTransfers(
+export async function calculateTransfersAndRetirements(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
   currentTeams: Team[]
 ): Promise<{
-  updatedDrivers: Driver[];
-  transfers: DriverTransfer[];
+  driversForNextSeason: Driver[];
+  offSeasonActivity: OffSeasonActivity[];
 }> {
-  return await handleDriverTransfers(seasonResult, currentDrivers, currentTeams);
+  // 1. Handle retirements and aging
+  const { agedDrivers, retiredDrivers } = await handleRetirementsAndAging(currentDrivers);
+
+  const retirementActivities: OffSeasonActivity[] = retiredDrivers.map(d => ({
+    type: 'retirement',
+    driverName: d.name,
+    message: `${d.name} has retired from Formula 1 at the age of ${d.age}.`
+  }));
+
+  // 2. Handle transfers with the remaining drivers
+  const { updatedDrivers, transfers } = await handleDriverTransfers(
+    seasonResult,
+    agedDrivers,
+    currentTeams
+  );
+  
+  const transferActivities: OffSeasonActivity[] = transfers.map(t => {
+     let message = `${t.driverName} moves from ${t.fromTeam?.name ?? 'Free Agency'} to ${t.toTeam?.name ?? 'Free Agency'}.`;
+     return {
+        type: 'transfer',
+        driverName: t.driverName,
+        message,
+     }
+  })
+
+  return {
+    driversForNextSeason: updatedDrivers,
+    offSeasonActivity: [...retirementActivities, ...transferActivities],
+  };
 }
 
 export async function advanceToNextSeason(
@@ -41,12 +70,10 @@ export async function advanceToNextSeason(
   regulationChange: RegulationChange,
   originalStandings: DriverStanding[]
 ): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
-  // We need to create a dummy season result to pass to handleRatingChanges, as it expects it.
-  // The content isn't as important as the structure.
   const seasonResultForRatings: SeasonResult = {
     driverStandings: originalStandings,
-    constructorStandings: [], // Not used in rating changes
-    raceResults: [], // Not used
+    constructorStandings: [],
+    raceResults: [], 
   };
 
   const { newDrivers, newTeams } = await handleRatingChanges(

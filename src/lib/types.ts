@@ -3,6 +3,7 @@ export interface Driver {
   name: string;
   rating: number;
   teamId: number | null; // Can be null for free agents
+  age: number;
 }
 
 export interface Team {
@@ -59,4 +60,10 @@ export interface DriverTransfer {
   driverName: string;
   fromTeam: { name: string; color: string } | null;
   toTeam: { name: string; color: string } | null;
+}
+
+export interface OffSeasonActivity {
+  type: 'transfer' | 'retirement';
+  message: string;
+  driverName: string;
 }

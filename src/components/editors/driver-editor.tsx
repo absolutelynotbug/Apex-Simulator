@@ -7,9 +7,9 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
-import { UserPlus, Users } from 'lucide-react';
+import { UserPlus, Users, FileUp } from 'lucide-react';
 import { Separator } from '../ui/separator';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -27,21 +27,70 @@ interface DriverEditorProps {
   teams: Team[];
   onDriverRatingChange: (driverId: number, newRating: number) => void;
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
-  onAddDriver: (name: string) => void;
+  onAddDriver: (name: string, age: number, rating: number) => void;
+  onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId'>[]) => void;
 }
 
-export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTeamChange, onAddDriver }: DriverEditorProps) {
+export function DriverEditor({ 
+    drivers, 
+    teams, 
+    onDriverRatingChange, 
+    onDriverTeamChange, 
+    onAddDriver, 
+    onBulkAddDrivers 
+}: DriverEditorProps) {
     const [newDriverName, setNewDriverName] = useState('');
+    const [newDriverAge, setNewDriverAge] = useState(20);
+    const [newDriverRating, setNewDriverRating] = useState(5);
     const [isAddDriverOpen, setIsAddDriverOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const getTeamById = (teamId: number | null) => teamId ? teams.find(t => t.id === teamId) : null;
     
     const handleAddDriver = () => {
         if (newDriverName.trim()) {
-            onAddDriver(newDriverName.trim());
+            onAddDriver(newDriverName.trim(), newDriverAge, newDriverRating);
             setNewDriverName('');
+            setNewDriverAge(20);
+            setNewDriverRating(5);
             setIsAddDriverOpen(false);
         }
+    };
+    
+    const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const text = e.target?.result as string;
+            const newDrivers: Omit<Driver, 'id' | 'teamId'>[] = [];
+            const lines = text.split(/\r?\n/);
+            lines.forEach(line => {
+                const parts = line.split(',');
+                if (parts.length === 3) {
+                    const name = parts[0].trim();
+                    const age = parseInt(parts[1].trim(), 10);
+                    const rating = parseFloat(parts[2].trim());
+
+                    if (name && !isNaN(age) && !isNaN(rating)) {
+                        newDrivers.push({ name, age, rating: Math.max(1, Math.min(10, rating)) });
+                    }
+                }
+            });
+            if (newDrivers.length > 0) {
+                onBulkAddDrivers(newDrivers);
+            }
+            // Reset file input
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        };
+        reader.readAsText(file);
+    };
+
+    const triggerFileInput = () => {
+        fileInputRef.current?.click();
     };
 
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
@@ -99,7 +148,10 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
                 </CardHeader>
                 <CardContent className="flex-grow flex flex-col justify-end">
                 <div className="space-y-3">
-                    <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {localRating.toFixed(1)}</Label>
+                    <div className="flex justify-between items-center">
+                      <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {localRating.toFixed(1)}</Label>
+                      <Label htmlFor={`driver-${driver.id}-age`} className='text-muted-foreground'>Age: {driver.age}</Label>
+                    </div>
                     <Slider
                     id={`driver-${driver.id}-rating`}
                     min={1}
@@ -117,39 +169,58 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
 
     return (
         <div className="space-y-6">
-             <Dialog open={isAddDriverOpen} onOpenChange={setIsAddDriverOpen}>
-                <DialogTrigger asChild>
-                    <div className="flex justify-end">
+             <div className="flex justify-end gap-2">
+                 <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileImport}
+                    accept=".txt"
+                    className="hidden"
+                 />
+                 <Button onClick={triggerFileInput} variant="outline">
+                    <FileUp className="mr-2" /> Import Drivers
+                 </Button>
+                <Dialog open={isAddDriverOpen} onOpenChange={setIsAddDriverOpen}>
+                    <DialogTrigger asChild>
                         <Button>
                             <UserPlus className="mr-2" /> Add Custom Driver
                         </Button>
-                    </div>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                    <DialogTitle>Add a New Driver</DialogTitle>
-                    <DialogDescription>
-                        Enter the name for your custom driver. They will be added to the free agent pool with a default rating.
-                    </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="name" className="text-right">
-                            Name
-                            </Label>
-                            <Input
-                            id="name"
-                            value={newDriverName}
-                            onChange={(e) => setNewDriverName(e.target.value)}
-                            className="col-span-3"
-                            />
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                        <DialogTitle>Add a New Driver</DialogTitle>
+                        <DialogDescription>
+                            Enter the details for your custom driver. They will be added to the free agent pool.
+                        </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="name" className="text-right">Name</Label>
+                                <Input id="name" value={newDriverName} onChange={(e) => setNewDriverName(e.target.value)} className="col-span-3"/>
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="age" className="text-right">Age</Label>
+                                <Input id="age" type="number" value={newDriverAge} onChange={(e) => setNewDriverAge(parseInt(e.target.value, 10))} className="col-span-3"/>
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="rating" className="text-right">Rating</Label>
+                                 <div className="col-span-3 flex items-center gap-2">
+                                     <Slider
+                                        id="rating"
+                                        min={1} max={10} step={0.1}
+                                        value={[newDriverRating]}
+                                        onValueChange={(value) => setNewDriverRating(value[0])}
+                                     />
+                                     <span className='text-sm font-medium w-12 text-center'>{newDriverRating.toFixed(1)}</span>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <DialogFooter>
-                    <Button onClick={handleAddDriver}>Add Driver</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        <DialogFooter>
+                        <Button onClick={handleAddDriver}>Add Driver</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {driversOnGrid.sort((a,b) => a.teamId! - b.teamId!).map((driver) => (
