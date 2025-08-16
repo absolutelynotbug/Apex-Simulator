@@ -7,7 +7,8 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Users } from 'lucide-react';
+import { Separator } from '../ui/separator';
 
 interface DriverEditorProps {
   drivers: Driver[];
@@ -27,75 +28,98 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
         }
     };
 
+    const driversOnGrid = drivers.filter(d => d.teamId !== null);
+    const freeAgents = drivers.filter(d => d.teamId === null);
+
+    const DriverCard = ({ driver }: { driver: Driver }) => {
+        const team = getTeamById(driver.teamId);
+        return (
+             <Card key={driver.id} className="bg-card/80 border-border/60 flex flex-col">
+                <CardHeader>
+                <CardTitle className="flex items-center gap-3">
+                {team ? (
+                  <div
+                    className="w-2 h-6 rounded-sm"
+                    style={{ backgroundColor: team?.color ?? '#ffffff' }}
+                  />
+                ) : <div className='w-2 h-6 rounded-sm bg-muted'/> }
+                  <span className="flex-grow">{driver.name}</span>
+                  {!team && <Badge variant="secondary">Free Agent</Badge>}
+                </CardTitle>
+                <CardDescription>
+                    <Select 
+                        value={team?.id.toString() ?? 'free-agent'} 
+                        onValueChange={(value) => {
+                            const newTeamId = value === 'free-agent' ? null : parseInt(value);
+                            onDriverTeamChange(driver.id, newTeamId);
+                        }}
+                    >
+                        <SelectTrigger className="w-full h-8 mt-2 text-sm">
+                            <SelectValue placeholder="Select team" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="free-agent">
+                                <div className="flex items-center gap-2">
+                                    <span>Free Agent</span>
+                                </div>
+                            </SelectItem>
+                            {teams.map((t) => (
+                            <SelectItem key={t.id} value={t.id.toString()}>
+                                <div className="flex items-center gap-2">
+                                <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.color }} />
+                                <span>{t.name}</span>
+                                </div>
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow flex flex-col justify-end">
+                <div className="space-y-3">
+                    <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {driver.rating.toFixed(1)}</Label>
+                    <Slider
+                    id={`driver-${driver.id}-rating`}
+                    min={1}
+                    max={10}
+                    step={0.1}
+                    value={[driver.rating]}
+                    onValueChange={(value) => onDriverRatingChange(driver.id, value[0])}
+                    />
+                </div>
+                </CardContent>
+            </Card>
+        );
+    };
+
     return (
-        <div className="space-y-4">
+        <div className="space-y-6">
             <div className="flex justify-end">
                 <Button onClick={handleAddDriver}>
                     <UserPlus className="mr-2" /> Add Custom Driver
                 </Button>
             </div>
+            
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {drivers.map((driver) => {
-                    const team = getTeamById(driver.teamId);
-                    return (
-                    <Card key={driver.id} className="bg-card/80 border-border/60 flex flex-col">
-                        <CardHeader>
-                        <CardTitle className="flex items-center gap-3">
-                        {team ? (
-                          <div
-                            className="w-2 h-6 rounded-sm"
-                            style={{ backgroundColor: team?.color ?? '#ffffff' }}
-                          />
-                        ) : <div className='w-2 h-6 rounded-sm bg-muted'/> }
-                          <span className="flex-grow">{driver.name}</span>
-                          {!team && <Badge variant="secondary">Free Agent</Badge>}
-                        </CardTitle>
-                        <CardDescription>
-                            <Select 
-                                value={team?.id.toString() ?? 'free-agent'} 
-                                onValueChange={(value) => {
-                                    const newTeamId = value === 'free-agent' ? null : parseInt(value);
-                                    onDriverTeamChange(driver.id, newTeamId);
-                                }}
-                            >
-                                <SelectTrigger className="w-full h-8 mt-2 text-sm">
-                                    <SelectValue placeholder="Select team" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="free-agent">
-                                        <div className="flex items-center gap-2">
-                                            <span>Free Agent</span>
-                                        </div>
-                                    </SelectItem>
-                                    {teams.map((t) => (
-                                    <SelectItem key={t.id} value={t.id.toString()}>
-                                        <div className="flex items-center gap-2">
-                                        <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.color }} />
-                                        <span>{t.name}</span>
-                                        </div>
-                                    </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-grow flex flex-col justify-end">
-                        <div className="space-y-3">
-                            <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {driver.rating.toFixed(1)}</Label>
-                            <Slider
-                            id={`driver-${driver.id}-rating`}
-                            min={1}
-                            max={10}
-                            step={0.1}
-                            value={[driver.rating]}
-                            onValueChange={(value) => onDriverRatingChange(driver.id, value[0])}
-                            />
-                        </div>
-                        </CardContent>
-                    </Card>
-                    );
-                })}
+                {driversOnGrid.sort((a,b) => a.teamId! - b.teamId!).map((driver) => (
+                   <DriverCard key={driver.id} driver={driver} />
+                ))}
             </div>
+
+            {freeAgents.length > 0 && (
+                <div>
+                    <Separator className="my-6" />
+                    <h3 className="text-lg font-medium text-muted-foreground mb-4 flex items-center gap-2">
+                        <Users size={18} />
+                        Free Agent Pool
+                    </h3>
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {freeAgents.sort((a,b) => b.rating - a.rating).map((driver) => (
+                            <DriverCard key={driver.id} driver={driver} />
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
