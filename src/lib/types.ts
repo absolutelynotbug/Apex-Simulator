@@ -7,7 +7,7 @@ export interface Driver {
 
 export interface Team {
   id: number;
-  name: string;
+  name:string;
   color: string;
   performanceRating: number;
 }
@@ -46,4 +46,11 @@ export interface SeasonResult {
   driverStandings: DriverStanding[];
   constructorStandings: ConstructorStanding[];
   raceResults: RaceResult[];
+}
+
+export interface RegulationChange {
+  label: string;
+  value: string;
+  min: number;
+  max: number;
 }

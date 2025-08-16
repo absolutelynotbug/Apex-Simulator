@@ -1,4 +1,4 @@
-import type { Team, Driver, Race } from './types';
+import type { Team, Driver, Race, RegulationChange } from './types';
 
 const teams: Team[] = [
   { id: 1, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.1 },
@@ -63,8 +63,15 @@ const races: Race[] = [
   { name: 'Abu Dhabi Grand Prix' },
 ];
 
+const regulationChanges: RegulationChange[] = [
+  { label: 'Small', value: 'small', min: -1, max: 1 },
+  { label: 'Medium', value: 'medium', min: -2, max: 2 },
+  { label: 'Big', value: 'big', min: -3, max: 3 },
+];
+
 export const getInitialData = () => ({
   teams,
   drivers,
   races,
+  regulationChanges,
 });

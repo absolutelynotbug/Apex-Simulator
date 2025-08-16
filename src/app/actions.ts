@@ -1,7 +1,17 @@
 'use server';
 
-import { runSimulation, handleDriverTransfers } from '@/lib/simulation';
-import type { Team, Driver, Race, SeasonResult } from '@/lib/types';
+import {
+  runSimulation,
+  handleDriverTransfers,
+  handleRatingChanges,
+} from '@/lib/simulation';
+import type {
+  Team,
+  Driver,
+  Race,
+  SeasonResult,
+  RegulationChange,
+} from '@/lib/types';
 
 export async function simulateSeason(
   teams: Team[],
@@ -12,10 +22,22 @@ export async function simulateSeason(
   return result;
 }
 
-export async function getUpdatedRoster(
+export async function advanceToNextSeason(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
-  teams: Team[]
-): Promise<Driver[]> {
-    return handleDriverTransfers(seasonResult, currentDrivers, teams);
+  currentTeams: Team[],
+  regulationChange: RegulationChange
+): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
+  const transferredDrivers = handleDriverTransfers(
+    seasonResult,
+    currentDrivers,
+    currentTeams
+  );
+  const { newDrivers, newTeams } = handleRatingChanges(
+    seasonResult,
+    transferredDrivers,
+    currentTeams,
+    regulationChange
+  );
+  return { newDrivers, newTeams };
 }
