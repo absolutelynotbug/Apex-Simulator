@@ -9,6 +9,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
 import { UserPlus, Users } from 'lucide-react';
 import { Separator } from '../ui/separator';
+import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from '../ui/input';
+
 
 interface DriverEditorProps {
   drivers: Driver[];
@@ -19,12 +31,16 @@ interface DriverEditorProps {
 }
 
 export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTeamChange, onAddDriver }: DriverEditorProps) {
+    const [newDriverName, setNewDriverName] = useState('');
+    const [isAddDriverOpen, setIsAddDriverOpen] = useState(false);
+
     const getTeamById = (teamId: number | null) => teamId ? teams.find(t => t.id === teamId) : null;
     
     const handleAddDriver = () => {
-        const name = prompt("Enter new driver's name:");
-        if (name) {
-            onAddDriver(name);
+        if (newDriverName.trim()) {
+            onAddDriver(newDriverName.trim());
+            setNewDriverName('');
+            setIsAddDriverOpen(false);
         }
     };
 
@@ -94,11 +110,39 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-end">
-                <Button onClick={handleAddDriver}>
-                    <UserPlus className="mr-2" /> Add Custom Driver
-                </Button>
-            </div>
+             <Dialog open={isAddDriverOpen} onOpenChange={setIsAddDriverOpen}>
+                <DialogTrigger asChild>
+                    <div className="flex justify-end">
+                        <Button>
+                            <UserPlus className="mr-2" /> Add Custom Driver
+                        </Button>
+                    </div>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                    <DialogTitle>Add a New Driver</DialogTitle>
+                    <DialogDescription>
+                        Enter the name for your custom driver. They will be added to the free agent pool with a default rating.
+                    </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="name" className="text-right">
+                            Name
+                            </Label>
+                            <Input
+                            id="name"
+                            value={newDriverName}
+                            onChange={(e) => setNewDriverName(e.target.value)}
+                            className="col-span-3"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                    <Button onClick={handleAddDriver}>Add Driver</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {driversOnGrid.sort((a,b) => a.teamId! - b.teamId!).map((driver) => (
