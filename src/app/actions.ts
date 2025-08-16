@@ -22,7 +22,7 @@ export async function simulateSeason(
   drivers: Driver[],
   races: Race[]
 ): Promise<SeasonResult> {
-  const result = await runSimulation(teams, drivers, races);
+  const result = await runSimulation(teams, drivers, races, true); // Generate narratives for single season
   return result;
 }
 
@@ -99,7 +99,7 @@ export async function simulateMultipleSeasons(
 
   for (let i = 0; i < numSeasons; i++) {
     // 1. Simulate the season
-    const seasonResult = await runSimulation(currentTeams, currentDrivers, races);
+    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, false); // Do NOT generate narratives
 
     // 2. Store the summary
     const driverChampion = seasonResult.driverStandings[0];

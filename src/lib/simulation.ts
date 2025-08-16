@@ -25,7 +25,8 @@ interface DriverStats {
 export async function runSimulation(
   teams: Team[],
   drivers: Driver[],
-  races: Race[]
+  races: Race[],
+  generateNarratives: boolean = true,
 ): Promise<SeasonResult> {
   const activeDrivers = drivers.filter((d) => d.teamId !== null);
 
@@ -80,7 +81,7 @@ export async function runSimulation(
       if (index < 3) driverStats[driverId].podiums++;
     });
 
-     if (raceRanking.length > 0) {
+     if (raceRanking.length > 0 && generateNarratives) {
       const winner = raceRanking[0].driver;
       const podium = raceRanking.slice(0, 3).map((r) => r.driver.name);
       
