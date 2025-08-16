@@ -14,6 +14,7 @@ const teams: Team[] = [
 ];
 
 const drivers: Driver[] = [
+  // Active Drivers
   { id: 1, name: 'Max Verstappen', teamId: 1, rating: 9.6 },
   { id: 2, name: 'Sergio Pérez', teamId: 1, rating: 7.3 },
   { id: 3, name: 'Charles Leclerc', teamId: 2, rating: 8.9 },
@@ -34,6 +35,12 @@ const drivers: Driver[] = [
   { id: 18, name: 'Zhou Guanyu', teamId: 9, rating: 6.6 },
   { id: 19, name: 'Pierre Gasly', teamId: 10, rating: 7.5 },
   { id: 20, name: 'Esteban Ocon', teamId: 10, rating: 7.3 },
+  // Free Agents & Rookies
+  { id: 21, name: 'Liam Lawson', teamId: null, rating: 7.2 },
+  { id: 22, name: 'Felipe Drugovich', teamId: null, rating: 7.0 },
+  { id: 23, name: 'Théo Pourchaire', teamId: null, rating: 6.9 },
+  { id: 24, name: 'Mick Schumacher', teamId: null, rating: 6.7 },
+  { id: 25, name: 'Kimi Antonelli', teamId: null, rating: 7.5 },
 ];
 
 const races: Race[] = [

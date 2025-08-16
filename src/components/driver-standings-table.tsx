@@ -14,7 +14,7 @@ import { ChevronDown, ArrowUpDown } from 'lucide-react';
 interface DriverStandingsTableProps {
   standings: DriverStanding[];
   teams: Team[];
-  onDriverTeamChange: (driverId: number, newTeamId: number) => void;
+  onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
   onStandingsChange: (newStandings: DriverStanding[]) => void;
 }
 
@@ -80,6 +80,9 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
+                         <DropdownMenuItem onSelect={() => onDriverTeamChange(s.driverId, null)}>
+                            Free Agent
+                         </DropdownMenuItem>
                         {teams.map((team) => (
                           <DropdownMenuItem
                             key={team.id}

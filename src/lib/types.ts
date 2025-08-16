@@ -2,7 +2,7 @@ export interface Driver {
   id: number;
   name: string;
   rating: number;
-  teamId: number;
+  teamId: number | null; // Can be null for free agents
 }
 
 export interface Team {
@@ -57,6 +57,6 @@ export interface RegulationChange {
 
 export interface DriverTransfer {
   driverName: string;
-  fromTeam: { name: string; color: string };
-  toTeam: { name: string; color: string };
+  fromTeam: { name: string; color: string } | null;
+  toTeam: { name: string; color: string } | null;
 }

@@ -41,6 +41,8 @@ import {
   Wrench,
   ArrowRight,
   Shuffle,
+  Ban,
+  PlusCircle,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -75,6 +77,20 @@ export function ApexSimulatorClient({
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
   const { toast } = useToast();
+  
+  const handleAddDriver = (name: string) => {
+    const newDriver: Driver = {
+      id: Math.max(...drivers.map(d => d.id)) + 1,
+      name,
+      rating: 5, // Default rating
+      teamId: null, // Starts as a free agent
+    };
+    setDrivers(prev => [...prev, newDriver]);
+    toast({
+      title: "Driver Added",
+      description: `${name} has been added to the free agent pool.`,
+    })
+  };
 
   const handleTeamRatingChange = (teamId: number, newRating: number) => {
     setTeams((prev) =>
@@ -88,30 +104,38 @@ export function ApexSimulatorClient({
     );
   };
 
-  const handleDriverTeamChange = (driverId: number, newTeamId: number) => {
+  const handleDriverTeamChange = (driverId: number, newTeamId: number | null) => {
     setDrivers((prevDrivers) => {
-      const driversInNewTeam = prevDrivers.filter((d) => d.teamId === newTeamId);
-      const driverToMove = prevDrivers.find((d) => d.id === driverId);
+       const nextDrivers = [...prevDrivers];
+       const driverToMoveIndex = nextDrivers.findIndex(d => d.id === driverId);
+       if (driverToMoveIndex === -1) return prevDrivers;
+       
+       const driverToMove = nextDrivers[driverToMoveIndex];
+       const originalTeamId = driverToMove.teamId;
 
-      if (!driverToMove) return prevDrivers;
+       // If moving to a team (not free agency)
+       if (newTeamId !== null) {
+          const driversInNewTeam = nextDrivers.filter(d => d.teamId === newTeamId);
+          if (driversInNewTeam.length >= 2) {
+            // Find a driver in the target team to swap with
+             const driverToSwap = driversInNewTeam[0]; // simple swap with first driver
+             const driverToSwapIndex = nextDrivers.findIndex(d => d.id === driverToSwap.id);
+             
+             if (driverToSwapIndex !== -1) {
+                // Swap teams
+                nextDrivers[driverToMoveIndex] = { ...driverToMove, teamId: newTeamId };
+                nextDrivers[driverToSwapIndex] = { ...driverToSwap, teamId: originalTeamId };
+             }
+          } else {
+             // Simply move the driver if the team has a spot
+             nextDrivers[driverToMoveIndex] = { ...driverToMove, teamId: newTeamId };
+          }
+       } else {
+           // Moving to free agency
+           nextDrivers[driverToMoveIndex] = { ...driverToMove, teamId: null };
+       }
 
-      const currentTeamId = driverToMove.teamId;
-
-      if (driversInNewTeam.length >= 2) {
-        const driverToSwap = driversInNewTeam.find((d) => d.id !== driverId);
-        if (driverToSwap) {
-          return prevDrivers.map((d) => {
-            if (d.id === driverId) return { ...d, teamId: newTeamId };
-            if (d.id === driverToSwap.id) return { ...d, teamId: currentTeamId };
-            return d;
-          });
-        }
-        return prevDrivers;
-      } else {
-        return prevDrivers.map((d) =>
-          d.id === driverId ? { ...d, teamId: newTeamId } : d
-        );
-      }
+       return nextDrivers;
     });
   };
   
@@ -153,6 +177,18 @@ export function ApexSimulatorClient({
     setIsLoading(true);
     setSeasonResult(null);
     setTransfers([]);
+    
+    const driversOnGrid = drivers.filter(d => d.teamId !== null);
+    if(driversOnGrid.length < 2) {
+       toast({
+        title: 'Simulation Error',
+        description: 'Not enough drivers on the grid to start a simulation.',
+        variant: 'destructive',
+      });
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const simResults = await simulateSeason(teams, drivers, races);
       setSeasonResult(simResults);
@@ -177,7 +213,7 @@ export function ApexSimulatorClient({
         (r) => r.value === selectedRegulation
       )!;
       const { newDrivers, newTeams } = await advanceToNextSeason(
-        driversForNextSeason,
+        driversForNextSeason.length > 0 ? driversForNextSeason : drivers,
         teams,
         regulation,
         seasonResult.driverStandings,
@@ -290,18 +326,26 @@ export function ApexSimulatorClient({
                      <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
                   </div>
                 ) : transfers.length > 0 ? (
-                  <ul className="space-y-2 text-sm">
+                  <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
                     {transfers.map((t, i) => (
                       <li key={i} className="flex items-center gap-2">
                         <span className="font-semibold">{t.driverName}</span>
-                        <div className="flex items-center gap-1 text-muted-foreground">
-                           <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.fromTeam.color }} />
-                           {t.fromTeam.name}
+                         <div className="flex items-center gap-1 text-muted-foreground">
+                           {t.fromTeam ? (
+                             <>
+                              <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.fromTeam.color }} />
+                              {t.fromTeam.name}
+                             </>
+                           ) : <><Ban size={14}/> Free Agent</>}
                         </div>
                         <ArrowRight size={16} className="text-primary"/>
                          <div className="flex items-center gap-1 font-medium">
-                           <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.toTeam.color }} />
-                           {t.toTeam.name}
+                          {t.toTeam ? (
+                             <>
+                              <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.toTeam.color }} />
+                              {t.toTeam.name}
+                             </>
+                           ) : <><Ban size={14}/> Free Agent</>}
                         </div>
                       </li>
                     ))}
@@ -374,6 +418,7 @@ export function ApexSimulatorClient({
                       teams={teams}
                       onDriverRatingChange={handleDriverRatingChange}
                       onDriverTeamChange={handleDriverTeamChange}
+                      onAddDriver={handleAddDriver}
                     />
                   </TabsContent>
                 </Tabs>
