@@ -1,0 +1,70 @@
+import type { Team, Driver, Race } from './types';
+
+const teams: Team[] = [
+  { id: 1, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 95 },
+  { id: 2, name: 'Ferrari', color: '#F91536', performanceRating: 92 },
+  { id: 3, name: 'McLaren', color: '#F58020', performanceRating: 90 },
+  { id: 4, name: 'Mercedes', color: '#6CD3BF', performanceRating: 88 },
+  { id: 5, name: 'Aston Martin', color: '#358C75', performanceRating: 84 },
+  { id: 6, name: 'RB', color: '#6692FF', performanceRating: 75 },
+  { id: 7, name: 'Haas', color: '#B6BABD', performanceRating: 70 },
+  { id: 8, name: 'Williams', color: '#37BEDD', performanceRating: 72 },
+  { id: 9, name: 'Sauber', color: '#52E252', performanceRating: 68 },
+  { id: 10, name: 'Alpine', color: '#2293D1', performanceRating: 65 },
+];
+
+const drivers: Driver[] = [
+  { id: 1, name: 'Max Verstappen', teamId: 1, rating: 98 },
+  { id: 2, name: 'Sergio Pérez', teamId: 1, rating: 85 },
+  { id: 3, name: 'Charles Leclerc', teamId: 2, rating: 94 },
+  { id: 4, name: 'Carlos Sainz', teamId: 2, rating: 91 },
+  { id: 5, name: 'Lando Norris', teamId: 3, rating: 95 },
+  { id: 6, name: 'Oscar Piastri', teamId: 3, rating: 88 },
+  { id: 7, name: 'Lewis Hamilton', teamId: 4, rating: 94 },
+  { id: 8, name: 'George Russell', teamId: 4, rating: 90 },
+  { id: 9, name: 'Fernando Alonso', teamId: 5, rating: 92 },
+  { id: 10, name: 'Lance Stroll', teamId: 5, rating: 80 },
+  { id: 11, name: 'Yuki Tsunoda', teamId: 6, rating: 86 },
+  { id: 12, name: 'Daniel Ricciardo', teamId: 6, rating: 83 },
+  { id: 13, name: 'Nico Hülkenberg', teamId: 7, rating: 84 },
+  { id: 14, name: 'Kevin Magnussen', teamId: 7, rating: 82 },
+  { id: 15, name: 'Alexander Albon', teamId: 8, rating: 87 },
+  { id: 16, name: 'Logan Sargeant', teamId: 8, rating: 75 },
+  { id: 17, name: 'Valtteri Bottas', teamId: 9, rating: 83 },
+  { id: 18, name: 'Zhou Guanyu', teamId: 9, rating: 81 },
+  { id: 19, name: 'Pierre Gasly', teamId: 10, rating: 86 },
+  { id: 20, name: 'Esteban Ocon', teamId: 10, rating: 85 },
+];
+
+const races: Race[] = [
+  { name: 'Bahrain Grand Prix' },
+  { name: 'Saudi Arabian Grand Prix' },
+  { name: 'Australian Grand Prix' },
+  { name: 'Japanese Grand Prix' },
+  { name: 'Chinese Grand Prix' },
+  { name: 'Miami Grand Prix' },
+  { name: 'Emilia Romagna Grand Prix' },
+  { name: 'Monaco Grand Prix' },
+  { name: 'Canadian Grand Prix' },
+  { name: 'Spanish Grand Prix' },
+  { name: 'Austrian Grand Prix' },
+  { name: 'British Grand Prix' },
+  { name: 'Hungarian Grand Prix' },
+  { name: 'Belgian Grand Prix' },
+  { name: 'Dutch Grand Prix' },
+  { name: 'Italian Grand Prix' },
+  { name: 'Azerbaijan Grand Prix' },
+  { name: 'Singapore Grand Prix' },
+  { name: 'United States Grand Prix' },
+  { name: 'Mexican Grand Prix' },
+  { name: 'Brazilian Grand Prix' },
+  { name: 'Las Vegas Grand Prix' },
+  { name: 'Qatar Grand Prix' },
+  { name: 'Abu Dhabi Grand Prix' },
+];
+
+export const getInitialData = () => ({
+  teams,
+  drivers,
+  races,
+});

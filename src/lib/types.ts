@@ -1,0 +1,46 @@
+export interface Driver {
+  id: number;
+  name: string;
+  rating: number;
+  teamId: number;
+}
+
+export interface Team {
+  id: number;
+  name: string;
+  color: string;
+  performanceRating: number;
+}
+
+export interface Race {
+  name: string;
+}
+
+export interface RaceResult {
+  raceName: string;
+  podium: string[];
+  narrative: string;
+}
+
+export interface DriverStanding {
+  driverId: number;
+  driverName: string;
+  teamName: string;
+  teamColor: string;
+  points: number;
+  position: number;
+}
+
+export interface ConstructorStanding {
+  teamId: number;
+  teamName: string;
+  teamColor: string;
+  points: number;
+  position: number;
+}
+
+export interface SeasonResult {
+  driverStandings: DriverStanding[];
+  constructorStandings: ConstructorStanding[];
+  raceResults: RaceResult[];
+}

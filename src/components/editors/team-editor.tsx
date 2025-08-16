@@ -1,0 +1,44 @@
+'use client';
+
+import type { Team } from '@/lib/types';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+
+interface TeamEditorProps {
+  teams: Team[];
+  onTeamRatingChange: (teamId: number, newRating: number) => void;
+}
+
+export function TeamEditor({ teams, onTeamRatingChange }: TeamEditorProps) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {teams.map((team) => (
+        <Card key={team.id} className="bg-card/80 border-border/60">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-3">
+              <div
+                className="w-4 h-4 rounded-full"
+                style={{ backgroundColor: team.color }}
+              />
+              <span>{team.name}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {team.performanceRating}</Label>
+              <Slider
+                id={`team-${team.id}-rating`}
+                min={50}
+                max={100}
+                step={1}
+                value={[team.performanceRating]}
+                onValueChange={(value) => onTeamRatingChange(team.id, value[0])}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

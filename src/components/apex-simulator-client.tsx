@@ -1,0 +1,147 @@
+'use client';
+
+import { useState } from 'react';
+import type { Team, Driver, Race, SeasonResult } from '@/lib/types';
+import { simulateSeason } from '@/app/actions';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TeamEditor } from '@/components/editors/team-editor';
+import { DriverEditor } from '@/components/editors/driver-editor';
+import { DriverStandingsTable } from '@/components/driver-standings-table';
+import { ConstructorStandingsTable } from '@/components/constructor-standings-table';
+import { RaceRecaps } from '@/components/race-recaps';
+import { Logo } from '@/components/icons/logo';
+import { Loader2, Play, Settings, RefreshCw, Users as UsersIcon, User } from 'lucide-react';
+
+interface ApexSimulatorClientProps {
+  initialTeams: Team[];
+  initialDrivers: Driver[];
+  races: Race[];
+}
+
+export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: ApexSimulatorClientProps) {
+  const [teams, setTeams] = useState<Team[]>(initialTeams);
+  const [drivers, setDrivers] = useState<Driver[]>(initialDrivers);
+  const [results, setResults] = useState<SeasonResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleTeamRatingChange = (teamId: number, newRating: number) => {
+    setTeams(prev => prev.map(t => (t.id === teamId ? { ...t, performanceRating: newRating } : t)));
+  };
+
+  const handleDriverRatingChange = (driverId: number, newRating: number) => {
+    setDrivers(prev => prev.map(d => (d.id === driverId ? { ...d, rating: newRating } : d)));
+  };
+
+  const handleRunSimulation = async () => {
+    setIsLoading(true);
+    setResults(null);
+    try {
+      const simResults = await simulateSeason(teams, drivers, races);
+      setResults(simResults);
+    } catch (error) {
+      console.error("Simulation failed:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setResults(null);
+    setTeams(initialTeams);
+    setDrivers(initialDrivers);
+  }
+
+  return (
+    <div className="container mx-auto p-4 sm:p-6 lg:p-8">
+      <header className="flex items-center gap-4 mb-8">
+        <Logo className="h-10 w-10" />
+        <div>
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">Apex Simulator</h1>
+          <p className="text-muted-foreground">Craft your own F1 reality. Adjust ratings, simulate seasons.</p>
+        </div>
+      </header>
+
+      {results ? (
+        <div className="space-y-6 animate-in fade-in duration-500">
+            <div className="flex justify-end">
+                <Button onClick={handleReset} variant="outline">
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Simulate New Season
+                </Button>
+            </div>
+            <Tabs defaultValue="drivers">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
+                    <TabsTrigger value="constructors">Constructor Standings</TabsTrigger>
+                    <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                </TabsList>
+                <TabsContent value="drivers">
+                    <DriverStandingsTable standings={results.driverStandings} />
+                </TabsContent>
+                <TabsContent value="constructors">
+                    <ConstructorStandingsTable standings={results.constructorStandings} />
+                </TabsContent>
+                 <TabsContent value="recaps">
+                    <RaceRecaps results={results.raceResults} />
+                </TabsContent>
+            </Tabs>
+        </div>
+      ) : (
+        <div className="grid lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+                <Card className="bg-card/50">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Settings />Season Configuration</CardTitle>
+                        <CardDescription>Adjust team and driver ratings to influence the simulation outcome.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Tabs defaultValue="teams">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="teams"><UsersIcon className="mr-2"/>Teams</TabsTrigger>
+                                <TabsTrigger value="drivers"><User className="mr-2"/>Drivers</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="teams" className="mt-6">
+                                <TeamEditor teams={teams} onTeamRatingChange={handleTeamRatingChange} />
+                            </TabsContent>
+                            <TabsContent value="drivers" className="mt-6">
+                                <DriverEditor drivers={drivers} teams={teams} onDriverRatingChange={handleDriverRatingChange} />
+                            </TabsContent>
+                        </Tabs>
+                    </CardContent>
+                </Card>
+            </div>
+            <div className="lg:col-span-1">
+                <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
+                    <CardHeader>
+                        <CardTitle>Ready to Race?</CardTitle>
+                        <CardDescription>Once you've set your ratings, start the season simulation to see who comes out on top.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button
+                            size="lg"
+                            className="w-full text-lg"
+                            onClick={handleRunSimulation}
+                            disabled={isLoading}
+                        >
+                            {isLoading ? (
+                                <>
+                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                    Simulating...
+                                </>
+                            ) : (
+                                <>
+                                    <Play className="mr-2 h-5 w-5" />
+                                    Simulate Season
+                                </>
+                            )}
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+      )}
+    </div>
+  );
+}
