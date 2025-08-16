@@ -32,7 +32,7 @@ export async function calculateTransfers(
   updatedDrivers: Driver[];
   transfers: DriverTransfer[];
 }> {
-  return handleDriverTransfers(seasonResult, currentDrivers, currentTeams);
+  return await handleDriverTransfers(seasonResult, currentDrivers, currentTeams);
 }
 
 export async function advanceToNextSeason(
@@ -49,7 +49,7 @@ export async function advanceToNextSeason(
     raceResults: [], // Not used
   };
 
-  const { newDrivers, newTeams } = handleRatingChanges(
+  const { newDrivers, newTeams } = await handleRatingChanges(
     seasonResultForRatings,
     currentDrivers,
     currentTeams,

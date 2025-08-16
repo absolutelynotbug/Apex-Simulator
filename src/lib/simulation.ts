@@ -1,3 +1,4 @@
+'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
   Team,
@@ -35,7 +36,7 @@ export async function runSimulation(
     teams.map((t) => [t.id, 0])
   );
 
-  const narrativePromises: Promise<RaceResult>[] = [];
+  const allRaceResults: RaceResult[] = [];
 
   for (const race of races) {
     const raceRanking: { driver: Driver; score: number }[] = [];
@@ -82,10 +83,10 @@ export async function runSimulation(
       if (index < 3) driverStats[driverId].podiums++;
     });
 
-    if (raceRanking.length > 0) {
+     if (raceRanking.length > 0) {
       const winner = raceRanking[0].driver;
       const podium = raceRanking.slice(0, 3).map((r) => r.driver.name);
-
+      
       let keyEvents = `A commanding victory for ${winner.name}.`;
       const surprisingResult = raceRanking.find(
         (r) => r.driver.rating < 7 && raceRanking.indexOf(r) < 5
@@ -100,31 +101,28 @@ export async function runSimulation(
           dnfDrivers.length
         } retirement(s), including ${dnfDrivers.map((d) => d.name).join(', ')}.`;
       }
-
-      narrativePromises.push(
-        generateRaceNarrative({
+        
+      try {
+        const response = await generateRaceNarrative({
           raceName: race.name,
           winningDriver: winner.name,
           keyEvents,
-        })
-          .then((response) => ({
-            raceName: race.name,
-            podium,
-            narrative: response.narrative,
-          }))
-          .catch((e) => {
-            console.error(`Failed to generate narrative for ${race.name}`, e);
-            return {
-              raceName: race.name,
-              podium,
-              narrative: 'An exciting race with many twists and turns.',
-            };
-          })
-      );
+        });
+        allRaceResults.push({
+          raceName: race.name,
+          podium,
+          narrative: response.narrative,
+        });
+      } catch (e) {
+         console.error(`Failed to generate narrative for ${race.name}`, e);
+         allRaceResults.push({
+           raceName: race.name,
+           podium,
+           narrative: 'An exciting race with many twists and turns.',
+         });
+      }
     }
   }
-
-  const raceResults = await Promise.all(narrativePromises);
 
   const driverStandings: DriverStanding[] = Object.entries(driverStats)
     .map(([driverId, stats]) => {
@@ -161,7 +159,7 @@ export async function runSimulation(
     .sort((a, b) => b.points - a.points)
     .map((standing, index) => ({ ...standing, position: index + 1 }));
 
-  return { driverStandings, constructorStandings, raceResults };
+  return { driverStandings, constructorStandings, raceResults: allRaceResults };
 }
 
 function recordTransfer(
@@ -185,14 +183,14 @@ function recordTransfer(
   }
 }
 
-export function handleDriverTransfers(
+export async function handleDriverTransfers(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
   teams: Team[]
-): {
+): Promise<{
   updatedDrivers: Driver[];
   transfers: DriverTransfer[];
-} {
+}> {
   let updatedDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   const transfers: DriverTransfer[] = [];
   const driverStandings = seasonResult.driverStandings;
@@ -281,8 +279,13 @@ export function handleDriverTransfers(
   });
    for (const tier in driversByTier) {
     driversByTier[tier as keyof typeof driversByTier].sort((a, b) => {
-      const posA = driverStandings.find((d) => d.driverId === a.id)!.position;
-      const posB = driverStandings.find((d) => d.driverId === b.id)!.position;
+      const standingA = driverStandings.find((d) => d.driverId === a.id);
+      const standingB = driverStandings.find((d) => d.driverId === b.id);
+      
+      // If a driver doesn't have a standing (e.g. new free agent), place them at the bottom
+      const posA = standingA ? standingA.position : Infinity;
+      const posB = standingB ? standingB.position : Infinity;
+      
       return posA - posB;
     });
   }
@@ -292,7 +295,10 @@ export function handleDriverTransfers(
   if ( driversByTier.top.length > 0 && driversByTier.mid.length > 0 && Math.random() < swapProbability ) {
     const worstTopDriver = driversByTier.top[driversByTier.top.length - 1];
     const bestMidDriver = driversByTier.mid[0];
-     if (driverStandings.find(d => d.driverId === worstTopDriver.id)!.position > driverStandings.find(d => d.driverId === bestMidDriver.id)!.position) {
+    const standingWorstTop = driverStandings.find(d => d.driverId === worstTopDriver.id);
+    const standingBestMid = driverStandings.find(d => d.driverId === bestMidDriver.id);
+
+    if (standingWorstTop && standingBestMid && standingWorstTop.position > standingBestMid.position) {
        performSwap(worstTopDriver.id, bestMidDriver.id);
      }
   }
@@ -301,7 +307,10 @@ export function handleDriverTransfers(
   if ( driversByTier.mid.length > 0 && driversByTier.bottom.length > 0 && Math.random() < swapProbability) {
     const worstMidDriver = driversByTier.mid[driversByTier.mid.length - 1];
     const bestBottomDriver = driversByTier.bottom[0];
-    if (driverStandings.find(d => d.driverId === worstMidDriver.id)!.position > driverStandings.find(d => d.driverId === bestBottomDriver.id)!.position) {
+    const standingWorstMid = driverStandings.find(d => d.driverId === worstMidDriver.id);
+    const standingBestBottom = driverStandings.find(d => d.driverId === bestBottomDriver.id);
+
+    if (standingWorstMid && standingBestBottom && standingWorstMid.position > standingBestBottom.position) {
        performSwap(worstMidDriver.id, bestBottomDriver.id);
     }
   }
@@ -311,12 +320,12 @@ export function handleDriverTransfers(
 }
 
 
-export function handleRatingChanges(
+export async function handleRatingChanges(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
   currentTeams: Team[],
   regulationChange: RegulationChange
-): { newDrivers: Driver[]; newTeams: Team[] } {
+): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
   const newDrivers = currentDrivers.map((driver) => {
     // Free agents have more volatile rating changes
     if (driver.teamId === null) {
