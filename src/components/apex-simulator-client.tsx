@@ -9,6 +9,7 @@ import type {
   RegulationChange,
   OffSeasonActivity,
   DriverStanding,
+  Preset,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -41,9 +42,8 @@ import {
   Wrench,
   ArrowRight,
   Shuffle,
-  Ban,
-  PlusCircle,
   TrendingDown,
+  History,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -59,6 +59,7 @@ interface ApexSimulatorClientProps {
   initialDrivers: Driver[];
   races: Race[];
   regulationChanges: RegulationChange[];
+  presets: Preset[];
 }
 
 export function ApexSimulatorClient({
@@ -66,6 +67,7 @@ export function ApexSimulatorClient({
   initialDrivers,
   races,
   regulationChanges,
+  presets,
 }: ApexSimulatorClientProps) {
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [drivers, setDrivers] = useState<Driver[]>(initialDrivers);
@@ -77,6 +79,7 @@ export function ApexSimulatorClient({
   const [selectedRegulation, setSelectedRegulation] = useState<string>(
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
+  const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -256,15 +259,32 @@ export function ApexSimulatorClient({
   };
 
   const handleResetToDefault = () => {
+    const defaultPreset = presets.find(p => p.name === 'Current Season')!;
     setSeasonResult(null);
     setOffSeasonActivity([]);
-    setTeams(initialTeams);
-    setDrivers(initialDrivers);
+    setTeams(defaultPreset.teams);
+    setDrivers(defaultPreset.drivers);
+    setSelectedPreset('Current Season');
     toast({
       title: 'Reset Complete',
       description: 'The simulator has been reset to its initial state.',
     });
   };
+
+  const handlePresetChange = (presetName: string) => {
+    const preset = presets.find(p => p.name === presetName);
+    if (preset) {
+        setTeams(preset.teams);
+        setDrivers(preset.drivers);
+        setSelectedPreset(presetName);
+        setSeasonResult(null);
+        setOffSeasonActivity([]);
+        toast({
+            title: `Loaded ${preset.name}`,
+            description: 'The grid has been updated to the selected season preset.',
+        })
+    }
+  }
 
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8">
@@ -390,10 +410,25 @@ export function ApexSimulatorClient({
                   <Settings />
                   Season Configuration
                 </CardTitle>
-                <CardDescription>
-                  Adjust team and driver ratings to influence the simulation
-                  outcome.
-                </CardDescription>
+                <div className="flex justify-between items-center">
+                    <CardDescription>
+                    Adjust team and driver ratings to influence the simulation
+                    outcome.
+                    </CardDescription>
+                    <div className="w-1/3">
+                        <Select value={selectedPreset} onValueChange={handlePresetChange}>
+                            <SelectTrigger className='text-xs h-8'>
+                                <History size={14} className='mr-1 text-muted-foreground' />
+                                <SelectValue placeholder="Load Preset" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {presets.map(p => (
+                                    <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="teams">

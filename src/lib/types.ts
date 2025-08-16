@@ -13,6 +13,12 @@ export interface Team {
   performanceRating: number;
 }
 
+export interface Preset {
+  name: string;
+  teams: Team[];
+  drivers: Driver[];
+}
+
 export interface Race {
   name: string;
 }
