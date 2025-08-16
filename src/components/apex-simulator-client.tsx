@@ -37,6 +37,35 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
     setDrivers(prev => prev.map(d => (d.id === driverId ? { ...d, rating: newRating } : d)));
   };
 
+  const handleDriverTeamChange = (driverId: number, newTeamId: number) => {
+    setDrivers(prevDrivers => {
+      const driverToMove = prevDrivers.find(d => d.id === driverId);
+      const otherDriverInNewTeam = prevDrivers.find(d => d.teamId === newTeamId && d.id !== driverId);
+      
+      if (!driverToMove) return prevDrivers;
+      
+      // If the new team is full, swap drivers
+      if (otherDriverInNewTeam) {
+        const currentTeamId = driverToMove.teamId;
+        const otherTeammate = prevDrivers.find(d => d.teamId === newTeamId && d.id !== otherDriverInNewTeam.id);
+        
+        // Don't allow swapping if it leaves a team with 3 drivers
+        if(prevDrivers.filter(d => d.teamId === currentTeamId).length > 2) {
+             return prevDrivers;
+        }
+
+        return prevDrivers.map(d => {
+          if (d.id === driverId) return { ...d, teamId: newTeamId };
+          if (d.id === otherTeammate?.id) return { ...d, teamId: currentTeamId };
+          return d;
+        });
+
+      } else { // If new team has a spot, just move the driver
+          return prevDrivers.map(d => (d.id === driverId ? { ...d, teamId: newTeamId } : d));
+      }
+    });
+  };
+
   const handleRunSimulation = async () => {
     setIsLoading(true);
     setResults(null);
@@ -120,7 +149,11 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
                     <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
                 </TabsList>
                 <TabsContent value="drivers">
-                    <DriverStandingsTable standings={results.driverStandings} />
+                    <DriverStandingsTable 
+                        standings={results.driverStandings} 
+                        teams={teams}
+                        onDriverTeamChange={handleDriverTeamChange}
+                    />
                 </TabsContent>
                 <TabsContent value="constructors">
                     <ConstructorStandingsTable standings={results.constructorStandings} />

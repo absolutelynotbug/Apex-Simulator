@@ -29,6 +29,9 @@ export interface DriverStanding {
   teamColor: string;
   points: number;
   position: number;
+  wins: number;
+  podiums: number;
+  dnfs: number;
 }
 
 export interface ConstructorStanding {
