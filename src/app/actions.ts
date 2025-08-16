@@ -11,6 +11,8 @@ import type {
   Race,
   SeasonResult,
   RegulationChange,
+  DriverTransfer,
+  DriverStanding,
 } from '@/lib/types';
 
 export async function simulateSeason(
@@ -22,20 +24,34 @@ export async function simulateSeason(
   return result;
 }
 
-export async function advanceToNextSeason(
+export async function calculateTransfers(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
+  currentTeams: Team[]
+): Promise<{
+  updatedDrivers: Driver[];
+  transfers: DriverTransfer[];
+}> {
+  return handleDriverTransfers(seasonResult, currentDrivers, currentTeams);
+}
+
+export async function advanceToNextSeason(
+  currentDrivers: Driver[],
   currentTeams: Team[],
-  regulationChange: RegulationChange
+  regulationChange: RegulationChange,
+  originalStandings: DriverStanding[]
 ): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
-  const transferredDrivers = handleDriverTransfers(
-    seasonResult,
-    currentDrivers,
-    currentTeams
-  );
+  // We need to create a dummy season result to pass to handleRatingChanges, as it expects it.
+  // The content isn't as important as the structure.
+  const seasonResultForRatings: SeasonResult = {
+    driverStandings: originalStandings,
+    constructorStandings: [], // Not used in rating changes
+    raceResults: [], // Not used
+  };
+
   const { newDrivers, newTeams } = handleRatingChanges(
-    seasonResult,
-    transferredDrivers,
+    seasonResultForRatings,
+    currentDrivers,
     currentTeams,
     regulationChange
   );

@@ -1,14 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   Team,
   Driver,
   Race,
   SeasonResult,
   RegulationChange,
+  DriverTransfer,
+  DriverStanding,
 } from '@/lib/types';
-import { simulateSeason, advanceToNextSeason } from '@/app/actions';
+import {
+  simulateSeason,
+  advanceToNextSeason,
+  calculateTransfers,
+} from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -33,6 +39,8 @@ import {
   User,
   Repeat,
   Wrench,
+  ArrowRight,
+  Shuffle,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -58,9 +66,11 @@ export function ApexSimulatorClient({
 }: ApexSimulatorClientProps) {
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [drivers, setDrivers] = useState<Driver[]>(initialDrivers);
-  const [results, setResults] = useState<SeasonResult | null>(null);
+  const [seasonResult, setSeasonResult] = useState<SeasonResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [transfers, setTransfers] = useState<DriverTransfer[]>([]);
+  const [driversForNextSeason, setDriversForNextSeason] = useState<Driver[]>([]);
   const [selectedRegulation, setSelectedRegulation] = useState<string>(
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
@@ -87,10 +97,7 @@ export function ApexSimulatorClient({
 
       const currentTeamId = driverToMove.teamId;
 
-      // If the new team already has 2 drivers, we need to find one to swap with.
       if (driversInNewTeam.length >= 2) {
-        // Find a driver in the new team to swap with.
-        // For simplicity, we'll just take the first one that isn't the driver we're moving.
         const driverToSwap = driversInNewTeam.find((d) => d.id !== driverId);
         if (driverToSwap) {
           return prevDrivers.map((d) => {
@@ -99,23 +106,56 @@ export function ApexSimulatorClient({
             return d;
           });
         }
-        // Fallback if something weird happens, just cancel the move.
         return prevDrivers;
       } else {
-        // If the new team has space, just move the driver.
         return prevDrivers.map((d) =>
           d.id === driverId ? { ...d, teamId: newTeamId } : d
         );
       }
     });
   };
+  
+  const handleStandingsChange = (newStandings: DriverStanding[]) => {
+    if (seasonResult) {
+      setSeasonResult({ ...seasonResult, driverStandings: newStandings });
+    }
+  };
+
+  useEffect(() => {
+    if (seasonResult) {
+      handleCalculateTransfers();
+    }
+  }, [seasonResult?.driverStandings]);
+  
+  const handleCalculateTransfers = async () => {
+    if (!seasonResult) return;
+    setIsProcessing(true);
+    try {
+      const { updatedDrivers, transfers } = await calculateTransfers(
+        seasonResult,
+        drivers,
+        teams
+      );
+      setDriversForNextSeason(updatedDrivers);
+      setTransfers(transfers);
+    } catch (error) {
+      console.error('Failed to calculate transfers:', error);
+      toast({
+        title: 'Transfer Calculation Failed',
+        description: 'Could not determine driver transfers.',
+        variant: 'destructive',
+      });
+    }
+    setIsProcessing(false);
+  };
 
   const handleRunSimulation = async () => {
     setIsLoading(true);
-    setResults(null);
+    setSeasonResult(null);
+    setTransfers([]);
     try {
       const simResults = await simulateSeason(teams, drivers, races);
-      setResults(simResults);
+      setSeasonResult(simResults);
     } catch (error) {
       console.error('Simulation failed:', error);
       toast({
@@ -130,17 +170,17 @@ export function ApexSimulatorClient({
   };
 
   const handleNextSeason = async () => {
-    if (!results) return;
-    setIsResetting(true);
+    if (!seasonResult) return;
+    setIsProcessing(true);
     try {
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
       const { newDrivers, newTeams } = await advanceToNextSeason(
-        results,
-        drivers,
+        driversForNextSeason,
         teams,
-        regulation
+        regulation,
+        seasonResult.driverStandings,
       );
       setDrivers(newDrivers);
       setTeams(newTeams);
@@ -149,6 +189,8 @@ export function ApexSimulatorClient({
         description:
           "Driver rosters and ratings have been updated for the new season.",
       });
+      setSeasonResult(null);
+      setTransfers([]);
     } catch (error) {
       console.error('Failed to advance to next season:', error);
       toast({
@@ -157,12 +199,12 @@ export function ApexSimulatorClient({
         variant: 'destructive',
       });
     }
-    setResults(null);
-    setIsResetting(false);
+    setIsProcessing(false);
   };
 
   const handleResetToDefault = () => {
-    setResults(null);
+    setSeasonResult(null);
+    setTransfers([]);
     setTeams(initialTeams);
     setDrivers(initialDrivers);
     toast({
@@ -185,45 +227,90 @@ export function ApexSimulatorClient({
         </div>
       </header>
 
-      {results ? (
+      {seasonResult ? (
         <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="flex flex-col sm:flex-row justify-end gap-2 items-center">
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Wrench className="text-muted-foreground" />
-              <Select
-                value={selectedRegulation}
-                onValueChange={setSelectedRegulation}
-              >
-                <SelectTrigger className="w-full sm:w-[200px]">
-                  <SelectValue placeholder="Regulation Change" />
-                </SelectTrigger>
-                <SelectContent>
-                  {regulationChanges.map((r) => (
-                    <SelectItem key={r.value} value={r.value}>
-                      {r.label} Regulations
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex gap-2 w-full sm:w-auto">
-              <Button onClick={handleNextSeason} disabled={isResetting} className="w-full">
-                {isResetting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <div className="grid md:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wrench /> Next Season Setup
+                </CardTitle>
+                <CardDescription>
+                  Choose the impact of regulation changes for the upcoming season.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Select
+                  value={selectedRegulation}
+                  onValueChange={setSelectedRegulation}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Regulation Change" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {regulationChanges.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>
+                        {r.label} Regulations
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="flex gap-2 w-full">
+                  <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
+                    {isProcessing ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Repeat className="mr-2 h-4 w-4" />
+                    )}
+                    Start Next Season
+                  </Button>
+                  <Button
+                    onClick={handleResetToDefault}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Reset
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shuffle /> Off-Season Transfers
+                </CardTitle>
+                 <CardDescription>
+                  Driver movements based on last season's results. Edit standings to influence.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isProcessing ? (
+                  <div className="flex items-center justify-center h-24">
+                     <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
+                  </div>
+                ) : transfers.length > 0 ? (
+                  <ul className="space-y-2 text-sm">
+                    {transfers.map((t, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                        <span className="font-semibold">{t.driverName}</span>
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                           <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.fromTeam.color }} />
+                           {t.fromTeam.name}
+                        </div>
+                        <ArrowRight size={16} className="text-primary"/>
+                         <div className="flex items-center gap-1 font-medium">
+                           <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: t.toTeam.color }} />
+                           {t.toTeam.name}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  <Repeat className="mr-2 h-4 w-4" />
+                  <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers this off-season.</p>
                 )}
-                Start Next Season
-              </Button>
-              <Button
-                onClick={handleResetToDefault}
-                variant="outline"
-                className="w-full"
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Reset
-              </Button>
-            </div>
+              </CardContent>
+            </Card>
           </div>
           <Tabs defaultValue="drivers">
             <TabsList className="grid w-full grid-cols-3">
@@ -235,16 +322,17 @@ export function ApexSimulatorClient({
             </TabsList>
             <TabsContent value="drivers">
               <DriverStandingsTable
-                standings={results.driverStandings}
+                standings={seasonResult.driverStandings}
                 teams={teams}
                 onDriverTeamChange={handleDriverTeamChange}
+                onStandingsChange={handleStandingsChange}
               />
             </TabsContent>
             <TabsContent value="constructors">
-              <ConstructorStandingsTable standings={results.constructorStandings} />
+              <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
             </TabsContent>
             <TabsContent value="recaps">
-              <RaceRecaps results={results.raceResults} />
+              <RaceRecaps results={seasonResult.raceResults} />
             </TabsContent>
           </Tabs>
         </div>

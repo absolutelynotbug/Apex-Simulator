@@ -9,17 +9,31 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from './ui/button';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ArrowUpDown } from 'lucide-react';
 
 interface DriverStandingsTableProps {
   standings: DriverStanding[];
   teams: Team[];
   onDriverTeamChange: (driverId: number, newTeamId: number) => void;
+  onStandingsChange: (newStandings: DriverStanding[]) => void;
 }
 
-export function DriverStandingsTable({ standings, teams, onDriverTeamChange }: DriverStandingsTableProps) {
-  const getTeamById = (teamId: number) => teams.find(t => t.id === teamId);
+export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onStandingsChange }: DriverStandingsTableProps) {
   
+  const handlePositionSwap = (index1: number, index2: number) => {
+    if (index1 < 0 || index1 >= standings.length || index2 < 0 || index2 >= standings.length) {
+      return; // Invalid indices
+    }
+    const newStandings = [...standings];
+    const temp = newStandings[index1];
+    newStandings[index1] = newStandings[index2];
+    newStandings[index2] = temp;
+    
+    // Update positions
+    const finalStandings = newStandings.map((s, i) => ({ ...s, position: i + 1 }));
+    onStandingsChange(finalStandings);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -42,11 +56,17 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange }: D
             </TableRow>
           </TableHeader>
           <TableBody>
-            {standings.map((s) => {
+            {standings.map((s, index) => {
               const currentTeam = teams.find(t => t.name === s.teamName);
               return (
                 <TableRow key={s.driverId}>
-                  <TableCell className="font-bold text-center text-lg">{s.position}</TableCell>
+                  <TableCell className="font-bold text-center text-lg flex items-center justify-center gap-2">
+                    {s.position}
+                    <div className="flex flex-col opacity-25 hover:opacity-100 transition-opacity">
+                      <button onClick={() => handlePositionSwap(index, index - 1)} disabled={index === 0} className='disabled:opacity-25'><ArrowUpDown size={12} className='-rotate-90' /></button>
+                      <button onClick={() => handlePositionSwap(index, index + 1)} disabled={index === standings.length - 1} className='disabled:opacity-25'><ArrowUpDown size={12} className='rotate-90'/></button>
+                    </div>
+                  </TableCell>
                   <TableCell className="font-medium">{s.driverName}</TableCell>
                   <TableCell>
                     <DropdownMenu>

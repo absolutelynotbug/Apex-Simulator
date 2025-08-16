@@ -7,7 +7,7 @@ export interface Driver {
 
 export interface Team {
   id: number;
-  name:string;
+  name: string;
   color: string;
   performanceRating: number;
 }
@@ -53,4 +53,10 @@ export interface RegulationChange {
   value: string;
   min: number;
   max: number;
+}
+
+export interface DriverTransfer {
+  driverName: string;
+  fromTeam: { name: string; color: string };
+  toTeam: { name: string; color: string };
 }
