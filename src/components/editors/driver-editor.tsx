@@ -57,7 +57,7 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange, onDriverTea
                     max={10}
                     step={0.1}
                     value={[driver.rating]}
-                    onValueChange={(value) => onDriverRatingchange(driver.id, value[0])}
+                    onValueChange={(value) => onDriverRatingChange(driver.id, value[0])}
                     />
                 </div>
                 </CardContent>
