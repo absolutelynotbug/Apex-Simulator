@@ -39,28 +39,29 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
 
   const handleDriverTeamChange = (driverId: number, newTeamId: number) => {
     setDrivers(prevDrivers => {
+      const driversInNewTeam = prevDrivers.filter(d => d.teamId === newTeamId);
       const driverToMove = prevDrivers.find(d => d.id === driverId);
-      const otherDriverInNewTeam = prevDrivers.find(d => d.teamId === newTeamId && d.id !== driverId);
-      
+
       if (!driverToMove) return prevDrivers;
       
-      // If the new team is full, swap drivers
-      if (otherDriverInNewTeam) {
-        const currentTeamId = driverToMove.teamId;
-        const otherTeammate = prevDrivers.find(d => d.teamId === newTeamId && d.id !== otherDriverInNewTeam.id);
-        
-        // Don't allow swapping if it leaves a team with 3 drivers
-        if(prevDrivers.filter(d => d.teamId === currentTeamId).length > 2) {
-             return prevDrivers;
-        }
+      const currentTeamId = driverToMove.teamId;
 
-        return prevDrivers.map(d => {
-          if (d.id === driverId) return { ...d, teamId: newTeamId };
-          if (d.id === otherTeammate?.id) return { ...d, teamId: currentTeamId };
-          return d;
-        });
-
-      } else { // If new team has a spot, just move the driver
+      // If the new team already has 2 drivers, we need to find one to swap with.
+      if (driversInNewTeam.length >= 2) {
+          // Find a driver in the new team to swap with.
+          // For simplicity, we'll just take the first one that isn't the driver we're moving.
+          const driverToSwap = driversInNewTeam.find(d => d.id !== driverId);
+          if (driverToSwap) {
+              return prevDrivers.map(d => {
+                  if (d.id === driverId) return { ...d, teamId: newTeamId };
+                  if (d.id === driverToSwap.id) return { ...d, teamId: currentTeamId };
+                  return d;
+              });
+          }
+           // Fallback if something weird happens, just cancel the move.
+          return prevDrivers;
+      } else { 
+          // If the new team has space, just move the driver.
           return prevDrivers.map(d => (d.id === driverId ? { ...d, teamId: newTeamId } : d));
       }
     });
@@ -181,7 +182,12 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
                                 <TeamEditor teams={teams} onTeamRatingChange={handleTeamRatingChange} />
                             </TabsContent>
                             <TabsContent value="drivers" className="mt-6">
-                                <DriverEditor drivers={drivers} teams={teams} onDriverRatingChange={handleDriverRatingChange} />
+                                <DriverEditor 
+                                    drivers={drivers} 
+                                    teams={teams} 
+                                    onDriverRatingChange={handleDriverRatingChange}
+                                    onDriverTeamChange={handleDriverTeamChange} 
+                                />
                             </TabsContent>
                         </Tabs>
                     </CardContent>

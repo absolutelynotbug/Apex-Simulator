@@ -23,7 +23,7 @@ export async function runSimulation(
 
   const raceResults: RaceResult[] = [];
 
-  const narrativePromises = races.map(async (race) => {
+  for (const race of races) {
     const raceRanking: { driver: Driver; score: number }[] = [];
     const dnfDrivers: Driver[] = [];
 
@@ -78,20 +78,19 @@ export async function runSimulation(
         keyEvents += ` The race saw ${dnfDrivers.length} retirement(s), including ${dnfDrivers.map(d => d.name).join(', ')}.`
     }
     
+    let narrative = "An exciting race with many twists and turns.";
     try {
         const narrativeResponse = await generateRaceNarrative({
             raceName: race.name,
             winningDriver: winner.name,
             keyEvents,
         });
-        return { raceName: race.name, podium, narrative: narrativeResponse.narrative };
+        narrative = narrativeResponse.narrative;
     } catch(e) {
         console.error(`Failed to generate narrative for ${race.name}`, e);
-        return { raceName: race.name, podium, narrative: "An exciting race with many twists and turns." };
     }
-  });
-
-  const resolvedRaceResults = await Promise.all(narrativePromises);
+    raceResults.push({ raceName: race.name, podium, narrative });
+  }
 
   const driverStandings: DriverStanding[] = Object.entries(driverStats)
     .map(([driverId, stats]) => {
@@ -126,56 +125,49 @@ export async function runSimulation(
     .sort((a, b) => b.points - a.points)
     .map((standing, index) => ({ ...standing, position: index + 1 }));
 
-  return { driverStandings, constructorStandings, raceResults: resolvedRaceResults };
+  return { driverStandings, constructorStandings, raceResults };
 }
 
 export function handleDriverTransfers(seasonResult: SeasonResult, currentDrivers: Driver[], teams: Team[]): Driver[] {
     let newDrivers = [...currentDrivers];
 
+    // Get team performance ratings to weigh decisions
+    const teamRatings = teams.reduce((acc, team) => {
+        acc[team.id] = team.performanceRating;
+        return acc;
+    }, {} as Record<number, number>);
+
+    // Calculate a performance score for each driver
     const driverScores = seasonResult.driverStandings.map(ds => {
-        const score = (ds.points * 1) + (ds.wins * 10) + (ds.podiums * 5) - (ds.dnfs * 5);
-        return { driverId: ds.driverId, score };
-    }).sort((a, b) => a.score - b.score);
+        const driver = newDrivers.find(d => d.id === ds.driverId)!;
+        const teamRating = teamRatings[driver.teamId] || 5; // Default to 5 if team not found
+        // Performance score heavily weighs driver's results against their team's expected performance
+        const score = ((ds.points * 1.0) + (ds.wins * 10) + (ds.podiums * 5) - (ds.dnfs * 5)) / teamRating;
+        return { driverId: ds.driverId, teamId: driver.teamId, score, position: ds.position };
+    }).sort((a, b) => b.score - a.score); // Sort from best performer to worst
 
-    const bottomDrivers = driverScores.slice(0, 5).map(s => newDrivers.find(d => d.id === s.driverId)!);
-    
-    const topConstructorIds = seasonResult.constructorStandings.slice(0, 2).map(cs => cs.teamId);
+    // Identify underperforming drivers in top teams and overperforming drivers in bottom teams
+    const topTeamIds = seasonResult.constructorStandings.slice(0, 4).map(cs => cs.teamId);
+    const bottomTeamIds = seasonResult.constructorStandings.slice(-4).map(cs => cs.teamId);
 
-    const topDriversFromOtherTeams = seasonResult.driverStandings
-        .filter(ds => {
-            const driver = newDrivers.find(d => d.id === ds.driverId)!;
-            return !topConstructorIds.includes(driver.teamId);
-        })
-        .slice(0, 5)
-        .map(ds => newDrivers.find(d => d.id === ds.driverId)!);
+    const underperformersInTopTeams = driverScores.filter(d => topTeamIds.includes(d.teamId) && d.position > 10);
+    const overperformersInBottomTeams = driverScores.filter(d => bottomTeamIds.includes(d.teamId) && d.position <= 10);
 
-    // Ensure there are drivers to swap
-    if (bottomDrivers.length === 0 || topDriversFromOtherTeams.length === 0) {
-        return newDrivers;
-    }
+    // If there's a clear candidate for a swap, perform it
+    if (underperformersInTopTeams.length > 0 && overperformersInBottomTeams.length > 0) {
+        // Get the worst underperformer and the best overperformer
+        const driverToSwapOut = underperformersInTopTeams.sort((a,b) => b.position - a.position)[0]; 
+        const driverToSwapIn = overperformersInBottomTeams.sort((a,b) => a.position - b.position)[0];
 
-    const driverToSwapOut = bottomDrivers[Math.floor(Math.random() * bottomDrivers.length)];
-    const driverToSwapIn = topDriversFromOtherTeams[Math.floor(Math.random() * topDriversFromOtherTeams.length)];
+        if (driverToSwapOut && driverToSwapIn && driverToSwapOut.teamId !== driverToSwapIn.teamId) {
+            const driverOutIndex = newDrivers.findIndex(d => d.id === driverToSwapOut.driverId);
+            const driverInIndex = newDrivers.findIndex(d => d.id === driverToSwapIn.driverId);
 
-    if (driverToSwapOut && driverToSwapIn && driverToSwapOut.teamId !== driverToSwapIn.teamId) {
-        const originalTeamIdOut = driverToSwapOut.teamId;
-        const originalTeamIdIn = driverToSwapIn.teamId;
-        
-        // Find teammates
-        const teammateOfDriverOut = newDrivers.find(d => d.teamId === originalTeamIdOut && d.id !== driverToSwapOut.id);
-        const teammateOfDriverIn = newDrivers.find(d => d.teamId === originalTeamIdIn && d.id !== driverToSwapIn.id);
-        
-        // Prevent swapping with a teammate
-        if (teammateOfDriverOut?.id === driverToSwapIn.id || teammateOfDriverIn?.id === driverToSwapOut.id) {
-            return newDrivers;
-        }
-
-        const driverOutIndex = newDrivers.findIndex(d => d.id === driverToSwapOut.id);
-        const driverInIndex = newDrivers.findIndex(d => d.id === driverToSwapIn.id);
-
-        if (driverOutIndex > -1 && driverInIndex > -1) {
-            newDrivers[driverOutIndex] = { ...newDrivers[driverOutIndex], teamId: originalTeamIdIn };
-            newDrivers[driverInIndex] = { ...newDrivers[driverInIndex], teamId: originalTeamIdOut };
+            if (driverOutIndex > -1 && driverInIndex > -1) {
+                // Swap team IDs
+                newDrivers[driverOutIndex].teamId = driverToSwapIn.teamId;
+                newDrivers[driverInIndex].teamId = driverToSwapOut.teamId;
+            }
         }
     }
 
