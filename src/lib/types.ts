@@ -74,6 +74,7 @@ export interface OffSeasonActivity {
   driverName: string;
 }
 
+// This is no longer used for multi-season, but kept for potential future use.
 export interface MultiSeasonSummary {
   season: number;
   driverChampion: string;

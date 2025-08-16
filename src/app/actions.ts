@@ -14,7 +14,6 @@ import type {
   RegulationChange,
   OffSeasonActivity,
   DriverStanding,
-  MultiSeasonSummary,
 } from '@/lib/types';
 
 export async function simulateSeason(
@@ -92,48 +91,54 @@ export async function simulateMultipleSeasons(
   races: Race[],
   regulationChanges: RegulationChange[],
   numSeasons: number
-): Promise<MultiSeasonSummary[]> {
-  let currentTeams = initialTeams;
-  let currentDrivers = initialDrivers;
-  const summary: MultiSeasonSummary[] = [];
+): Promise<{finalSeasonResult: SeasonResult, finalTeams: Team[], finalDrivers: Driver[]}> {
+  let currentTeams = JSON.parse(JSON.stringify(initialTeams));
+  let currentDrivers = JSON.parse(JSON.stringify(initialDrivers));
+  
+  // Simulate n-1 seasons in the background
+  for (let i = 0; i < numSeasons - 1; i++) {
+    // 1. Simulate the season without narratives
+    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, false);
 
-  for (let i = 0; i < numSeasons; i++) {
-    // 1. Simulate the season
-    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, false); // Do NOT generate narratives
-
-    // 2. Store the summary
-    const driverChampion = seasonResult.driverStandings[0];
-    const constructorChampion = seasonResult.constructorStandings[0];
-    summary.push({
-      season: i + 1,
-      driverChampion: driverChampion?.driverName ?? 'N/A',
-      constructorChampion: constructorChampion?.teamName ?? 'N/A',
-    });
-
-    // 3. Handle off-season
+    // 2. Handle off-season transfers and retirements
     const { driversForNextSeason } = await calculateTransfersAndRetirements(
       seasonResult,
       currentDrivers,
       currentTeams
     );
     
+    // 3. Handle rating changes and team performance changes
     const regulation = regulationChanges[Math.floor(Math.random() * regulationChanges.length)];
-
     const { newDrivers, newTeams } = await advanceToNextSeason(
       driversForNextSeason,
       currentTeams,
       regulation,
       seasonResult.driverStandings
     );
-
-    // 4. Update state for next iteration
+    
+    // 4. Update state for the next season
     const activeDriverIds = new Set(newDrivers.map(d => d.id));
-      currentDrivers = currentDrivers.filter(d => activeDriverIds.has(d.id)).map(oldDriver => {
-         const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
-         return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
-      });
+    const nextSeasonDrivers = currentDrivers
+        .filter(d => activeDriverIds.has(d.id))
+        .map(oldDriver => {
+            const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
+            return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
+        });
+
+     // Make sure to carry over any new free agents that were not part of the original list
+    const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
+    const newFreeAgents = newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
+    
+    currentDrivers = [...nextSeasonDrivers, ...newFreeAgents];
     currentTeams = newTeams;
   }
+  
+  // Simulate the final season with full details and narratives
+  const finalSeasonResult = await runSimulation(currentTeams, currentDrivers, races, true);
 
-  return summary;
+  return {
+    finalSeasonResult,
+    finalTeams: currentTeams,
+    finalDrivers: currentDrivers,
+  };
 }

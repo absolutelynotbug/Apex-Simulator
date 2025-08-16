@@ -10,7 +10,6 @@ import type {
   OffSeasonActivity,
   DriverStanding,
   Preset,
-  MultiSeasonSummary,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -56,7 +55,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { MultiSeasonResults } from './multi-season-results';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -84,7 +82,6 @@ export function ApexSimulatorClient({
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
-  const [multiSeasonSummary, setMultiSeasonSummary] = useState<MultiSeasonSummary[] | null>(null);
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -196,7 +193,6 @@ export function ApexSimulatorClient({
     setIsLoading(true);
     setSeasonResult(null);
     setOffSeasonActivity([]);
-    setMultiSeasonSummary(null);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -229,11 +225,16 @@ export function ApexSimulatorClient({
      setIsLoading(true);
      setSeasonResult(null);
      setOffSeasonActivity([]);
-     setMultiSeasonSummary(null);
      
      try {
-       const summary = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10);
-       setMultiSeasonSummary(summary);
+       const { finalSeasonResult, finalTeams, finalDrivers } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10);
+       setTeams(finalTeams);
+       setDrivers(finalDrivers);
+       setSeasonResult(finalSeasonResult);
+       toast({
+          title: "10 Seasons Later...",
+          description: "The grid has evolved over a decade. Check out the results!",
+       })
      } catch(error) {
         console.error('Multi-season simulation failed:', error);
         toast({
@@ -274,7 +275,6 @@ export function ApexSimulatorClient({
           "Driver rosters and ratings have been updated for the new season.",
       });
       setSeasonResult(null);
-      setMultiSeasonSummary(null);
       setOffSeasonActivity([]);
     } catch (error) {
       console.error('Failed to advance to next season:', error);
@@ -291,7 +291,6 @@ export function ApexSimulatorClient({
     const defaultPreset = presets.find(p => p.name === 'Current Season')!;
     setSeasonResult(null);
     setOffSeasonActivity([]);
-    setMultiSeasonSummary(null);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
     setSelectedPreset('Current Season');
@@ -308,7 +307,6 @@ export function ApexSimulatorClient({
         setDrivers(preset.drivers);
         setSelectedPreset(presetName);
         setSeasonResult(null);
-        setMultiSeasonSummary(null);
         setOffSeasonActivity([]);
         toast({
             title: `Loaded ${preset.name}`,
@@ -318,9 +316,6 @@ export function ApexSimulatorClient({
   }
   
   const ResultsView = () => {
-    if (multiSeasonSummary) {
-        return <MultiSeasonResults summary={multiSeasonSummary} onReset={handleResetToDefault} />;
-    }
     if (seasonResult) {
         return (
              <div className="space-y-6 animate-in fade-in duration-500">
@@ -442,7 +437,7 @@ export function ApexSimulatorClient({
         </div>
       </header>
 
-      {seasonResult || multiSeasonSummary ? <ResultsView /> : (
+      {seasonResult ? <ResultsView /> : (
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <Card className="bg-card/50">
