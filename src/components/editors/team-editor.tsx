@@ -26,12 +26,12 @@ export function TeamEditor({ teams, onTeamRatingChange }: TeamEditorProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {team.performanceRating}</Label>
+              <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {team.performanceRating.toFixed(1)}</Label>
               <Slider
                 id={`team-${team.id}-rating`}
-                min={50}
-                max={100}
-                step={1}
+                min={1}
+                max={10}
+                step={0.1}
                 value={[team.performanceRating]}
                 onValueChange={(value) => onTeamRatingChange(team.id, value[0])}
               />

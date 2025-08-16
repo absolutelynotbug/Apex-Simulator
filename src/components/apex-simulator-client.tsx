@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Team, Driver, Race, SeasonResult } from '@/lib/types';
-import { simulateSeason } from '@/app/actions';
+import { simulateSeason, getUpdatedRoster } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,7 +12,8 @@ import { DriverStandingsTable } from '@/components/driver-standings-table';
 import { ConstructorStandingsTable } from '@/components/constructor-standings-table';
 import { RaceRecaps } from '@/components/race-recaps';
 import { Logo } from '@/components/icons/logo';
-import { Loader2, Play, Settings, RefreshCw, Users as UsersIcon, User } from 'lucide-react';
+import { Loader2, Play, Settings, RefreshCw, Users as UsersIcon, User, Repeat } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -25,6 +26,8 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
   const [drivers, setDrivers] = useState<Driver[]>(initialDrivers);
   const [results, setResults] = useState<SeasonResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const { toast } = useToast();
 
   const handleTeamRatingChange = (teamId: number, newRating: number) => {
     setTeams(prev => prev.map(t => (t.id === teamId ? { ...t, performanceRating: newRating } : t)));
@@ -42,15 +45,46 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
       setResults(simResults);
     } catch (error) {
       console.error("Simulation failed:", error);
+       toast({
+        title: "Simulation Error",
+        description: "Something went wrong during the simulation. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleReset = () => {
+  const handleNextSeason = async () => {
+    if (!results) return;
+    setIsResetting(true);
+    try {
+        const newDrivers = await getUpdatedRoster(results, drivers, teams);
+        setDrivers(newDrivers);
+        toast({
+            title: "New Season!",
+            description: "Driver rosters have been updated based on last season's results.",
+        });
+    } catch (error) {
+        console.error("Failed to update roster:", error);
+         toast({
+            title: "Roster Update Failed",
+            description: "Could not update the driver roster for the new season.",
+            variant: "destructive",
+        });
+    }
+    setResults(null);
+    setIsResetting(false);
+  };
+  
+  const handleResetToDefault = () => {
     setResults(null);
     setTeams(initialTeams);
     setDrivers(initialDrivers);
+     toast({
+        title: "Reset Complete",
+        description: "The simulator has been reset to its initial state.",
+    });
   }
 
   return (
@@ -65,10 +99,18 @@ export function ApexSimulatorClient({ initialTeams, initialDrivers, races }: Ape
 
       {results ? (
         <div className="space-y-6 animate-in fade-in duration-500">
-            <div className="flex justify-end">
-                <Button onClick={handleReset} variant="outline">
+            <div className="flex justify-end gap-2">
+                 <Button onClick={handleNextSeason} disabled={isResetting}>
+                    {isResetting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Repeat className="mr-2 h-4 w-4" />
+                    )}
+                    Start Next Season
+                </Button>
+                <Button onClick={handleResetToDefault} variant="outline">
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    Simulate New Season
+                    Reset to Default
                 </Button>
             </div>
             <Tabs defaultValue="drivers">

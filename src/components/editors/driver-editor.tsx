@@ -32,12 +32,12 @@ export function DriverEditor({ drivers, teams, onDriverRatingChange }: DriverEdi
                 </CardHeader>
                 <CardContent>
                 <div className="space-y-3">
-                    <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {driver.rating}</Label>
+                    <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {driver.rating.toFixed(1)}</Label>
                     <Slider
                     id={`driver-${driver.id}-rating`}
-                    min={50}
-                    max={100}
-                    step={1}
+                    min={1}
+                    max={10}
+                    step={0.1}
                     value={[driver.rating]}
                     onValueChange={(value) => onDriverRatingChange(driver.id, value[0])}
                     />
