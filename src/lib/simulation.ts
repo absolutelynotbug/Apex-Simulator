@@ -374,30 +374,46 @@ export async function handleRatingChanges(
   regulationChange: RegulationChange
 ): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
   const newDrivers = currentDrivers.map((driver) => {
-    if (driver.teamId === null) {
-        const nullRatingChange = Math.random() * 3 - 1.5;
-        const newRating = Math.max(1, Math.min(10, driver.rating + nullRatingChange));
-        return { ...driver, rating: newRating };
-    }
-
-    const standing = seasonResult.driverStandings.find(
-      (s) => s.driverId === driver.id
-    );
     let change = 0;
-    if (standing) {
-      if (standing.position <= 5) {
-        change = Math.random() * 1.5;
-      } else if (standing.position > 15) {
-        change = Math.random() * -1.5;
-      } else {
-        change = Math.random() * 2 - 1;
-      }
+    const currentRating = driver.rating;
+
+    // Handle Free Agents
+    if (driver.teamId === null) {
+      change = Math.random() * 3 - 1.5; // Random change between -1.5 and 1.5
     } else {
-      change = Math.random() * 2 - 1;
+      // Handle drivers with teams based on standings
+      const standing = seasonResult.driverStandings.find(
+        (s) => s.driverId === driver.id
+      );
+      
+      if (standing) {
+        if (standing.position <= 5) {
+          change = Math.random() * 1.5; // Better performance, higher chance to increase: [0, 1.5)
+        } else if (standing.position > 15) {
+          change = Math.random() * -1.5; // Worse performance, higher chance to decrease: (-1.5, 0]
+        } else {
+          change = Math.random() * 2 - 1; // Mid-field, can go either way: [-1, 1)
+        }
+      } else {
+        // Driver didn't participate or no standing found, small random change
+        change = Math.random() * 2 - 1; 
+      }
     }
 
+    // Apply special logic for min/max ratings
+    if (currentRating >= 10.0) {
+      // If at max, change can only be negative or zero
+      change = Math.random() * -2; // [ -2, 0 ]
+    } else if (currentRating <= 1.0) {
+      // If at min, change can only be positive or zero
+      change = Math.random() * 2; // [ 0, 2 ]
+    }
+
+    // Ensure the change is within the overall bounds
     const ratingChange = Math.max(-2, Math.min(2, change));
-    const newRating = Math.max(1, Math.min(10, driver.rating + ratingChange));
+    // Calculate and clamp the new rating between 1 and 10
+    const newRating = Math.max(1, Math.min(10, currentRating + ratingChange));
+    
     return { ...driver, rating: newRating };
   });
 
