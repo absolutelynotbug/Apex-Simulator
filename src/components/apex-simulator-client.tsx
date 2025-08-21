@@ -338,6 +338,8 @@ export function ApexSimulatorClient({
             TABS.push('career');
         }
 
+        const gridColsClass = `grid-cols-${TABS.length}`;
+
         return (
              <div className="space-y-6 animate-in fade-in duration-500">
               <div className="grid md:grid-cols-2 gap-4">
@@ -415,9 +417,9 @@ export function ApexSimulatorClient({
                   </CardContent>
                 </Card>
               </div>
-              <Tabs defaultValue="drivers">
+              <Tabs defaultValue="drivers" className="w-full">
                 <div className="flex justify-center mb-4">
-                  <TabsList className={`grid w-full max-w-lg grid-cols-${TABS.length}`}>
+                  <TabsList className={`grid w-full max-w-lg ${gridColsClass}`}>
                     <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
                     <TabsTrigger value="constructors">
                       Constructor Standings
