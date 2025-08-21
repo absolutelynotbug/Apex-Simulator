@@ -416,19 +416,21 @@ export function ApexSimulatorClient({
                 </Card>
               </div>
               <Tabs defaultValue="drivers">
-                <TabsList className={`grid w-full grid-cols-${TABS.length}`}>
-                  <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
-                  <TabsTrigger value="constructors">
-                    Constructor Standings
-                  </TabsTrigger>
-                  <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
-                  {TABS.includes('career') && (
-                     <TabsTrigger value="career">
-                        <BarChart className="mr-2" />
-                        Career Stats
+                <div className="flex justify-center mb-4">
+                  <TabsList className={`grid w-full max-w-lg grid-cols-${TABS.length}`}>
+                    <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
+                    <TabsTrigger value="constructors">
+                      Constructor Standings
                     </TabsTrigger>
-                  )}
-                </TabsList>
+                    <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                    {TABS.includes('career') && (
+                      <TabsTrigger value="career">
+                          <BarChart className="mr-2" />
+                          Career Stats
+                      </TabsTrigger>
+                    )}
+                  </TabsList>
+                </div>
                 <TabsContent value="drivers">
                   <DriverStandingsTable
                     standings={seasonResult.driverStandings}
