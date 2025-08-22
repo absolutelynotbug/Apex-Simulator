@@ -36,7 +36,7 @@ import { Logo } from '@/components/icons/logo';
 import {
   Loader2,
   Play,
-  Settings,
+  Settings as SettingsIcon,
   RefreshCw,
   Users as UsersIcon,
   User,
@@ -59,6 +59,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { CareerStatsTable } from './career-stats-table';
+import { SettingsPanel } from './settings-panel';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -338,8 +339,6 @@ export function ApexSimulatorClient({
             TABS.push('career');
         }
 
-        const gridColsClass = `grid-cols-${TABS.length}`;
-
         return (
              <div className="space-y-6 animate-in fade-in duration-500">
               <div className="grid md:grid-cols-2 gap-4">
@@ -419,7 +418,7 @@ export function ApexSimulatorClient({
               </div>
               <Tabs defaultValue="drivers" className="w-full">
                 <div className="flex justify-center mb-4">
-                  <TabsList className={`grid w-full max-w-lg ${gridColsClass}`}>
+                   <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
                     <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
                     <TabsTrigger value="constructors">
                       Constructor Standings
@@ -473,15 +472,18 @@ export function ApexSimulatorClient({
             </p>
             </div>
         </div>
-        <div className="flex flex-col items-end">
-          <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
-            <Calendar size={18} />
-            <span>Season: {seasonNumber}</span>
+         <div className="flex items-center gap-2">
+          <div className="flex flex-col items-end">
+            <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
+                <Calendar size={18} />
+                <span>Season: {seasonNumber}</span>
+            </div>
+            <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
+                <RefreshCw size={12} className="mr-1" />
+                Reset Simulation
+            </Button>
           </div>
-          <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
-            <RefreshCw size={12} className="mr-1" />
-            Reset Simulation
-          </Button>
+          <SettingsPanel />
         </div>
       </header>
 
@@ -491,7 +493,7 @@ export function ApexSimulatorClient({
             <Card className="bg-card/50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Settings />
+                  <SettingsIcon />
                   Season Configuration
                 </CardTitle>
                 <div className="flex justify-between items-center">
