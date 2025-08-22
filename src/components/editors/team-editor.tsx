@@ -4,6 +4,8 @@ import type { Team } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Trophy } from 'lucide-react';
+import { useState } from 'react';
 
 interface TeamEditorProps {
   teams: Team[];
@@ -12,6 +14,51 @@ interface TeamEditorProps {
 }
 
 export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange }: TeamEditorProps) {
+  
+  const PrestigeDisplay = ({ team }: { team: Team }) => {
+    const [localPrestige, setLocalPrestige] = useState(team.prestige);
+
+    return (
+       <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <Label htmlFor={`team-${team.id}-prestige`} className="flex items-center gap-1.5">
+                <Trophy size={14} className="text-amber-400"/>
+                Prestige: {team.prestige.toFixed(1)}
+            </Label>
+          </div>
+          <Slider
+            id={`team-${team.id}-prestige`}
+            min={1}
+            max={10}
+            step={0.1}
+            value={[localPrestige]}
+            onValueChange={(value) => setLocalPrestige(value[0])}
+            onValueCommit={(value) => onTeamPrestigeChange(team.id, value[0])}
+          />
+        </div>
+    )
+  }
+
+  const PerformanceRatingDisplay = ({ team }: { team: Team }) => {
+    const [localRating, setLocalRating] = useState(team.performanceRating);
+    
+    return (
+        <div className="space-y-3">
+            <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {team.performanceRating.toFixed(1)}</Label>
+            <Slider
+            id={`team-${team.id}-rating`}
+            min={1}
+            max={10}
+            step={0.1}
+            value={[localRating]}
+            onValueChange={(value) => setLocalRating(value[0])}
+            onValueCommit={(value) => onTeamRatingChange(team.id, value[0])}
+            />
+        </div>
+    )
+  }
+
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {teams.map((team) => (
@@ -26,28 +73,8 @@ export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange }: 
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {team.performanceRating.toFixed(1)}</Label>
-              <Slider
-                id={`team-${team.id}-rating`}
-                min={1}
-                max={10}
-                step={0.1}
-                value={[team.performanceRating]}
-                onValueChange={(value) => onTeamRatingChange(team.id, value[0])}
-              />
-            </div>
-             <div className="space-y-3">
-              <Label htmlFor={`team-${team.id}-prestige`}>Prestige: {team.prestige.toFixed(1)}</Label>
-              <Slider
-                id={`team-${team.id}-prestige`}
-                min={1}
-                max={10}
-                step={0.1}
-                value={[team.prestige]}
-                onValueChange={(value) => onTeamPrestigeChange(team.id, value[0])}
-              />
-            </div>
+            <PerformanceRatingDisplay team={team} />
+            <PrestigeDisplay team={team} />
           </CardContent>
         </Card>
       ))}
