@@ -75,22 +75,27 @@ export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange, is
       {teams.map((team) => (
         <Card key={team.id} className="bg-card/80 border-border/60">
           <CardHeader>
-            <CardTitle className="flex items-center gap-3">
-              <div
-                className="w-4 h-4 rounded-full"
-                style={{ backgroundColor: team.color }}
-              />
-              <span>{team.name}</span>
+            <CardTitle className="flex items-center justify-between">
+              <div className='flex items-center gap-3'>
+                <div
+                    className="w-4 h-4 rounded-full"
+                    style={{ backgroundColor: team.color }}
+                />
+                <span>{team.name}</span>
+              </div>
+              {isPrestigeEnabled && (
+                <div className="flex items-center gap-1.5 text-sm font-medium text-amber-400">
+                    <Trophy size={14} />
+                    <span>{team.prestige.toFixed(1)}</span>
+                </div>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <PerformanceRatingDisplay team={team} />
-            <PrestigeDisplay team={team} />
           </CardContent>
         </Card>
       ))}
     </div>
   );
 }
-
-    
