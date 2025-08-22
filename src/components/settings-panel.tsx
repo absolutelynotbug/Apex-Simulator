@@ -9,16 +9,23 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy } from 'lucide-react';
+import { Settings, Trophy, Link2 } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 
 interface SettingsPanelProps {
     isPrestigeEnabled: boolean;
     onPrestigeEnabledChange: (enabled: boolean) => void;
+    isAffiliationEnabled: boolean;
+    onAffiliationEnabledChange: (enabled: boolean) => void;
 }
 
-export function SettingsPanel({ isPrestigeEnabled, onPrestigeEnabledChange }: SettingsPanelProps) {
+export function SettingsPanel({
+  isPrestigeEnabled,
+  onPrestigeEnabledChange,
+  isAffiliationEnabled,
+  onAffiliationEnabledChange,
+}: SettingsPanelProps) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -49,6 +56,22 @@ export function SettingsPanel({ isPrestigeEnabled, onPrestigeEnabledChange }: Se
               id="prestige-system"
               checked={isPrestigeEnabled}
               onCheckedChange={onPrestigeEnabledChange}
+            />
+          </div>
+           <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="affiliation-system" className='flex items-center gap-2'>
+                    <Link2 size={16} className='text-cyan-400' />
+                    Affiliation System
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Enable promotions between senior & junior teams.
+                </p>
+            </div>
+            <Switch
+              id="affiliation-system"
+              checked={isAffiliationEnabled}
+              onCheckedChange={onAffiliationEnabledChange}
             />
           </div>
         </div>

@@ -91,6 +91,7 @@ export function ApexSimulatorClient({
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
+  const [isAffiliationEnabled, setIsAffiliationEnabled] = useState(true);
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -180,7 +181,7 @@ export function ApexSimulatorClient({
     if (seasonResult) {
       handleCalculateTransfersAndRetirements();
     }
-  }, [seasonResult?.driverStandings, isPrestigeEnabled]);
+  }, [seasonResult?.driverStandings, isPrestigeEnabled, isAffiliationEnabled]);
   
   const handleCalculateTransfersAndRetirements = async () => {
     if (!seasonResult) return;
@@ -190,7 +191,8 @@ export function ApexSimulatorClient({
         seasonResult,
         drivers,
         teams,
-        isPrestigeEnabled
+        isPrestigeEnabled,
+        isAffiliationEnabled
       );
       setDriversForNextSeason(driversForNextSeason);
       setOffSeasonActivity(offSeasonActivity);
@@ -245,7 +247,7 @@ export function ApexSimulatorClient({
      setCareerStats([]);
      
      try {
-       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10, isPrestigeEnabled);
+       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10, isPrestigeEnabled, isAffiliationEnabled);
        setTeams(finalTeams);
        setDrivers(finalDrivers);
        setSeasonResult(finalSeasonResult);
@@ -505,7 +507,12 @@ export function ApexSimulatorClient({
                 Reset Simulation
             </Button>
           </div>
-          <SettingsPanel isPrestigeEnabled={isPrestigeEnabled} onPrestigeEnabledChange={setIsPrestigeEnabled} />
+          <SettingsPanel
+            isPrestigeEnabled={isPrestigeEnabled}
+            onPrestigeEnabledChange={setIsPrestigeEnabled}
+            isAffiliationEnabled={isAffiliationEnabled}
+            onAffiliationEnabledChange={setIsAffiliationEnabled}
+          />
         </div>
       </header>
 

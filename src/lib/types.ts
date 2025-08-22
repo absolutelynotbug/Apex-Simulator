@@ -68,6 +68,7 @@ export interface DriverTransfer {
   driverName: string;
   fromTeam: { name: string; color: string } | null;
   toTeam: { name: string; color: string } | null;
+  isPromotion?: boolean;
 }
 
 export interface OffSeasonActivity {

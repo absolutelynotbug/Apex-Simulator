@@ -166,7 +166,8 @@ function recordTransfer(
   fromTeamId: number | null,
   toTeamId: number | null,
   allDrivers: Driver[],
-  allTeams: Team[]
+  allTeams: Team[],
+  isPromotion: boolean = false
 ) {
   const driver = allDrivers.find((d) => d.id === driverId);
   const fromTeam = fromTeamId ? allTeams.find((t) => t.id === fromTeamId) : null;
@@ -177,6 +178,7 @@ function recordTransfer(
       driverName: driver.name,
       fromTeam: fromTeam ? { name: fromTeam.name, color: fromTeam.color } : null,
       toTeam: toTeam ? { name: toTeam.name, color: toTeam.color } : null,
+      isPromotion,
     });
   }
 }
@@ -214,6 +216,7 @@ export async function handleDriverTransfers(
   currentDrivers: Driver[],
   teams: Team[],
   isPrestigeEnabled: boolean,
+  isAffiliationEnabled: boolean,
 ): Promise<{
   updatedDrivers: Driver[];
   transfers: DriverTransfer[];
@@ -221,7 +224,7 @@ export async function handleDriverTransfers(
   let updatedDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   const transfers: DriverTransfer[] = [];
   
-  const performSwap = (driver1Id: number, driver2Id: number) => {
+  const performSwap = (driver1Id: number, driver2Id: number, isPromotion: boolean = false) => {
     const driver1Index = updatedDrivers.findIndex((d) => d.id === driver1Id);
     const driver2Index = updatedDrivers.findIndex((d) => d.id === driver2Id);
     if (driver1Index === -1 || driver2Index === -1) return false;
@@ -231,7 +234,7 @@ export async function handleDriverTransfers(
     
     if (team1Id === team2Id || !team1Id || !team2Id) return false;
 
-    recordTransfer(transfers, driver1Id, team1Id, team2Id, currentDrivers, teams);
+    recordTransfer(transfers, driver1Id, team1Id, team2Id, currentDrivers, teams, isPromotion);
     recordTransfer(transfers, driver2Id, team2Id, team1Id, currentDrivers, teams);
 
     updatedDrivers[driver1Index].teamId = team2Id;
@@ -240,7 +243,7 @@ export async function handleDriverTransfers(
   };
   
   // --- AFFILIATION PROMOTIONS ---
-  if (isPrestigeEnabled) {
+  if (isAffiliationEnabled) {
       for (const seniorTeam of teams.filter(t => !t.seniorTeamId)) {
           const juniorTeams = teams.filter(t => t.seniorTeamId === seniorTeam.id);
           if (juniorTeams.length === 0) continue;
@@ -258,7 +261,7 @@ export async function handleDriverTransfers(
           const wantsToMove = Math.random() < 0.2 + ratingGap * 0.2; // Higher rating gap increases chance
           
           if (ratingGap > 0.5 && wantsToMove) {
-              const swapped = performSwap(bestJuniorDriver.id, worstSeniorDriver.id);
+              const swapped = performSwap(bestJuniorDriver.id, worstSeniorDriver.id, true);
               if (swapped) {
                  // To prevent a driver from being swapped again in the same off-season
                  continue;
