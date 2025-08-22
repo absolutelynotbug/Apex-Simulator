@@ -12,6 +12,7 @@ export interface Team {
   color: string;
   performanceRating: number;
   prestige: number;
+  seniorTeamId?: number | null;
 }
 
 export interface Preset {
@@ -70,7 +71,7 @@ export interface DriverTransfer {
 }
 
 export interface OffSeasonActivity {
-  type: 'transfer' | 'retirement';
+  type: 'transfer' | 'retirement' | 'promotion';
   message: string;
   driverName: string;
 }

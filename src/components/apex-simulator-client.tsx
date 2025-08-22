@@ -49,6 +49,7 @@ import {
   FastForward,
   Calendar,
   BarChart,
+  ArrowUp,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -283,11 +284,17 @@ export function ApexSimulatorClient({
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
-      setDrivers(drivers.filter(d => activeDriverIds.has(d.id)).map(oldDriver => {
-         const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
-         return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
-      }));
+      const nextSeasonDrivers = drivers
+        .filter(d => activeDriverIds.has(d.id))
+        .map(oldDriver => {
+            const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
+            return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
+        });
 
+      const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
+      const newFreeAgents = newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
+      
+      setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
       setTeams(newTeams);
       setSeasonNumber(prev => prev + 1);
       toast({
@@ -346,6 +353,12 @@ export function ApexSimulatorClient({
         const TABS = ['drivers', 'constructors', 'recaps'];
         if (careerStats.length > 0) {
             TABS.push('career');
+        }
+        
+        const activityIcons = {
+            transfer: <ArrowRight size={14} className="text-primary"/>,
+            retirement: <TrendingDown size={14} className="text-destructive" />,
+            promotion: <ArrowUp size={14} className="text-green-400" />,
         }
 
         return (
@@ -414,7 +427,7 @@ export function ApexSimulatorClient({
                       <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
                         {offSeasonActivity.map((activity, i) => (
                           <li key={i} className="flex items-center gap-2">
-                             {activity.type === 'transfer' ? <ArrowRight size={14} className="text-primary"/> : <TrendingDown size={14} className="text-destructive" />}
+                             {activityIcons[activity.type] ?? activityIcons.transfer}
                              <p>{activity.message}</p>
                           </li>
                         ))}
@@ -614,5 +627,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
