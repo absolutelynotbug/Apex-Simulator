@@ -89,6 +89,7 @@ export function ApexSimulatorClient({
   );
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
+  const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -178,7 +179,7 @@ export function ApexSimulatorClient({
     if (seasonResult) {
       handleCalculateTransfersAndRetirements();
     }
-  }, [seasonResult?.driverStandings]);
+  }, [seasonResult?.driverStandings, isPrestigeEnabled]);
   
   const handleCalculateTransfersAndRetirements = async () => {
     if (!seasonResult) return;
@@ -187,7 +188,8 @@ export function ApexSimulatorClient({
       const { driversForNextSeason, offSeasonActivity } = await calculateTransfersAndRetirements(
         seasonResult,
         drivers,
-        teams
+        teams,
+        isPrestigeEnabled
       );
       setDriversForNextSeason(driversForNextSeason);
       setOffSeasonActivity(offSeasonActivity);
@@ -242,7 +244,7 @@ export function ApexSimulatorClient({
      setCareerStats([]);
      
      try {
-       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10);
+       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10, isPrestigeEnabled);
        setTeams(finalTeams);
        setDrivers(finalDrivers);
        setSeasonResult(finalSeasonResult);
@@ -277,6 +279,7 @@ export function ApexSimulatorClient({
         teams,
         regulation,
         seasonResult,
+        isPrestigeEnabled
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -489,7 +492,7 @@ export function ApexSimulatorClient({
                 Reset Simulation
             </Button>
           </div>
-          <SettingsPanel />
+          <SettingsPanel isPrestigeEnabled={isPrestigeEnabled} onPrestigeEnabledChange={setIsPrestigeEnabled} />
         </div>
       </header>
 
@@ -539,6 +542,7 @@ export function ApexSimulatorClient({
                       teams={teams}
                       onTeamRatingChange={handleTeamRatingChange}
                       onTeamPrestigeChange={handleTeamPrestigeChange}
+                      isPrestigeEnabled={isPrestigeEnabled}
                     />
                   </TabsContent>
                   <TabsContent value="drivers" className="mt-6">
@@ -610,3 +614,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    

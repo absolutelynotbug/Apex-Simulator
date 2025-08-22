@@ -5,25 +5,32 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Trophy } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface TeamEditorProps {
   teams: Team[];
   onTeamRatingChange: (teamId: number, newRating: number) => void;
   onTeamPrestigeChange: (teamId: number, newPrestige: number) => void;
+  isPrestigeEnabled: boolean;
 }
 
-export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange }: TeamEditorProps) {
+export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange, isPrestigeEnabled }: TeamEditorProps) {
   
   const PrestigeDisplay = ({ team }: { team: Team }) => {
     const [localPrestige, setLocalPrestige] = useState(team.prestige);
+
+    useEffect(() => {
+        setLocalPrestige(team.prestige);
+    }, [team.prestige]);
+
+    if (!isPrestigeEnabled) return null;
 
     return (
        <div className="space-y-3">
           <div className="flex justify-between items-center">
             <Label htmlFor={`team-${team.id}-prestige`} className="flex items-center gap-1.5">
                 <Trophy size={14} className="text-amber-400"/>
-                Prestige: {team.prestige.toFixed(1)}
+                Prestige: {localPrestige.toFixed(1)}
             </Label>
           </div>
           <Slider
@@ -42,9 +49,13 @@ export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange }: 
   const PerformanceRatingDisplay = ({ team }: { team: Team }) => {
     const [localRating, setLocalRating] = useState(team.performanceRating);
     
+    useEffect(() => {
+        setLocalRating(team.performanceRating);
+    }, [team.performanceRating]);
+
     return (
         <div className="space-y-3">
-            <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {team.performanceRating.toFixed(1)}</Label>
+            <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {localRating.toFixed(1)}</Label>
             <Slider
             id={`team-${team.id}-rating`}
             min={1}
@@ -81,3 +92,5 @@ export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange }: 
     </div>
   );
 }
+
+    

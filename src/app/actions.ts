@@ -29,7 +29,8 @@ export async function simulateSeason(
 export async function calculateTransfersAndRetirements(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
-  currentTeams: Team[]
+  currentTeams: Team[],
+  isPrestigeEnabled: boolean,
 ): Promise<{
   driversForNextSeason: Driver[];
   offSeasonActivity: OffSeasonActivity[];
@@ -47,7 +48,8 @@ export async function calculateTransfersAndRetirements(
   const { updatedDrivers, transfers } = await handleDriverTransfers(
     seasonResult,
     agedDrivers,
-    currentTeams
+    currentTeams,
+    isPrestigeEnabled,
   );
   
   const transferActivities: OffSeasonActivity[] = transfers.map(t => {
@@ -69,13 +71,15 @@ export async function advanceToNextSeason(
   currentDrivers: Driver[],
   currentTeams: Team[],
   regulationChange: RegulationChange,
-  seasonResult: SeasonResult
+  seasonResult: SeasonResult,
+  isPrestigeEnabled: boolean
 ): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
   const { newDrivers, newTeams } = await handleRatingChanges(
     seasonResult,
     currentDrivers,
     currentTeams,
-    regulationChange
+    regulationChange,
+    isPrestigeEnabled
   );
   return { newDrivers, newTeams };
 }
@@ -85,7 +89,8 @@ export async function simulateMultipleSeasons(
   initialDrivers: Driver[],
   races: Race[],
   regulationChanges: RegulationChange[],
-  numSeasons: number
+  numSeasons: number,
+  isPrestigeEnabled: boolean,
 ): Promise<{
   finalSeasonResult: SeasonResult,
   finalTeams: Team[],
@@ -130,7 +135,8 @@ export async function simulateMultipleSeasons(
     const { driversForNextSeason } = await calculateTransfersAndRetirements(
       seasonResult,
       currentDrivers,
-      currentTeams
+      currentTeams,
+      isPrestigeEnabled
     );
     
     // 3. Handle rating changes and team performance changes
@@ -139,7 +145,8 @@ export async function simulateMultipleSeasons(
       driversForNextSeason,
       currentTeams,
       regulation,
-      seasonResult
+      seasonResult,
+      isPrestigeEnabled
     );
     
     // 4. Update state for the next season
@@ -192,3 +199,5 @@ export async function simulateMultipleSeasons(
     careerStats: sortedStats,
   };
 }
+
+    

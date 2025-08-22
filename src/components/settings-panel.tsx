@@ -9,9 +9,16 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings } from 'lucide-react';
+import { Settings, Trophy } from 'lucide-react';
+import { Label } from './ui/label';
+import { Switch } from './ui/switch';
 
-export function SettingsPanel() {
+interface SettingsPanelProps {
+    isPrestigeEnabled: boolean;
+    onPrestigeEnabledChange: (enabled: boolean) => void;
+}
+
+export function SettingsPanel({ isPrestigeEnabled, onPrestigeEnabledChange }: SettingsPanelProps) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -28,11 +35,26 @@ export function SettingsPanel() {
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-4 py-4">
-          <p className="text-center text-muted-foreground">
-            Settings will be available here soon.
-          </p>
+          <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="prestige-system" className='flex items-center gap-2'>
+                    <Trophy size={16} className='text-amber-400' />
+                    Prestige System
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Enable driver transfers based on team prestige.
+                </p>
+            </div>
+            <Switch
+              id="prestige-system"
+              checked={isPrestigeEnabled}
+              onCheckedChange={onPrestigeEnabledChange}
+            />
+          </div>
         </div>
       </SheetContent>
     </Sheet>
   );
 }
+
+    
