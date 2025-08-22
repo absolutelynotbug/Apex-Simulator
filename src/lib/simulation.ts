@@ -221,19 +221,9 @@ export async function handleDriverTransfers(
   const transfers: DriverTransfer[] = [];
   const driverStandings = seasonResult.driverStandings;
 
-  const getDriverTier = (driverId: number): keyof typeof teamTiers | null => {
-    const driver = updatedDrivers.find((d) => d.id === driverId);
-    if (!driver || driver.teamId === null) return null;
-    for (const tier in teamTiers) {
-      if (teamTiers[tier as keyof typeof teamTiers].includes(driver.teamId)) {
-        return tier as keyof typeof teamTiers;
-      }
-    }
-    return null;
-  };
-  
   let driversWithTeams = updatedDrivers.filter(d => d.teamId !== null);
-  let freeAgents = updatedDrivers.filter(d => d.teamId === null).sort((a,b) => b.rating - a.rating);
+  let freeAgents = updatedDrivers.filter(d => d.teamId === null)
+    .sort((a,b) => b.rating - a.rating); // Best free agents first
 
   // Identify teams with open seats (due to retirements)
   const teamDriverCounts: {[teamId: number]: number} = {};
@@ -243,18 +233,38 @@ export async function handleDriverTransfers(
     }
   });
   
-  const teamsWithOpenSeats = teams.filter(t => (teamDriverCounts[t.id] || 0) < 2);
+  // Sort teams by prestige, so better teams get first pick of free agents
+  const teamsWithOpenSeats = teams
+    .filter(t => (teamDriverCounts[t.id] || 0) < 2)
+    .sort((a,b) => b.prestige - a.prestige);
 
-  // Fill open seats with best available free agents
+  // Fill open seats with best available free agents, considering prestige
   for (const team of teamsWithOpenSeats) {
      const seatsToFill = 2 - (teamDriverCounts[team.id] || 0);
      for (let i=0; i<seatsToFill; i++) {
         if(freeAgents.length > 0) {
-            const newHire = freeAgents.shift()!;
-            const newHireIndex = updatedDrivers.findIndex(d => d.id === newHire.id);
-            if(newHireIndex !== -1) {
-                recordTransfer(transfers, newHire.id, null, team.id, currentDrivers, teams);
-                updatedDrivers[newHireIndex].teamId = team.id;
+            // Find the best agent willing to join
+            let newHire: Driver | undefined;
+            let newHireIndexInFa = -1;
+
+            for(let j = 0; j < freeAgents.length; j++){
+                const agent = freeAgents[j];
+                // Higher rated drivers are pickier about prestige
+                const prestigeThreshold = 2 + (agent.rating - 5) * 0.8; 
+                if(team.prestige > prestigeThreshold || freeAgents.length === 1){
+                    newHire = agent;
+                    newHireIndexInFa = j;
+                    break;
+                }
+            }
+            
+            if(newHire){
+                freeAgents.splice(newHireIndexInFa, 1);
+                const newHireIndexInAll = updatedDrivers.findIndex(d => d.id === newHire!.id);
+                if(newHireIndexInAll !== -1) {
+                    recordTransfer(transfers, newHire.id, null, team.id, currentDrivers, teams);
+                    updatedDrivers[newHireIndexInAll].teamId = team.id;
+                }
             }
         }
      }
@@ -264,104 +274,78 @@ export async function handleDriverTransfers(
   driversWithTeams = updatedDrivers.filter(d => d.teamId !== null);
   freeAgents = updatedDrivers.filter(d => d.teamId === null).sort((a,b) => b.rating - a.rating);
 
-  const teamTiers = {
-    top: seasonResult.constructorStandings.slice(0, 3).map((t) => t.teamId),
-    mid: seasonResult.constructorStandings.slice(3, 7).map((t) => t.teamId),
-    bottom: seasonResult.constructorStandings.slice(7, 10).map((t) => t.teamId),
-  };
-
-  // Identify underperforming drivers
-  const underperformingDrivers = driverStandings
-    .slice(Math.floor(driverStandings.length / 2))
-    .sort((a, b) => b.position - a.position)
-    .map(s => driversWithTeams.find(d => d.id === s.driverId))
-    .filter(d => d !== undefined) as Driver[];
-
-  
-  for(const driverToReplace of underperformingDrivers) {
-    if (Math.random() < 0.5 && freeAgents.length > 0) {
-       const currentTeamId = driverToReplace.teamId;
-       if(!currentTeamId) continue;
-       
-       const driversInTeam = driversWithTeams.filter(d => d.teamId === currentTeamId);
-       if(driversInTeam.length <= 1) continue;
-       
-       const replacement = freeAgents.shift();
-       if(replacement) {
-         
-         const driverToReplaceIndex = updatedDrivers.findIndex(d => d.id === driverToReplace.id);
-         const replacementIndex = updatedDrivers.findIndex(d => d.id === replacement.id);
-         
-         if(driverToReplaceIndex !== -1 && replacementIndex !== -1) {
-            recordTransfer(transfers, driverToReplace.id, currentTeamId, null, currentDrivers, teams);
-            recordTransfer(transfers, replacement.id, null, currentTeamId, currentDrivers, teams);
-            
-            updatedDrivers[driverToReplaceIndex].teamId = null;
-            updatedDrivers[replacementIndex].teamId = currentTeamId;
-            
-            driversWithTeams = updatedDrivers.filter(d => d.teamId !== null);
-            freeAgents = updatedDrivers.filter(d => d.teamId === null).sort((a,b) => b.rating - a.rating);
-         }
-       }
-    }
-  }
+  // --- INTER-TEAM TRANSFERS ---
 
   const performSwap = (driver1Id: number, driver2Id: number) => {
       const driver1Index = updatedDrivers.findIndex((d) => d.id === driver1Id);
       const driver2Index = updatedDrivers.findIndex((d) => d.id === driver2Id);
-      if (driver1Index === -1 || driver2Index === -1) return;
+      if (driver1Index === -1 || driver2Index === -1) return false;
 
       const team1Id = updatedDrivers[driver1Index].teamId;
       const team2Id = updatedDrivers[driver2Index].teamId;
       
-      if (team1Id === team2Id || !team1Id || !team2Id) return;
+      if (team1Id === team2Id || !team1Id || !team2Id) return false;
 
       recordTransfer(transfers, driver1Id, team1Id, team2Id, currentDrivers, teams);
       recordTransfer(transfers, driver2Id, team2Id, team1Id, currentDrivers, teams);
 
       updatedDrivers[driver1Index].teamId = team2Id;
       updatedDrivers[driver2Index].teamId = team1Id;
+      return true;
   };
   
-  const driversByTier: { top: Driver[]; mid: Driver[]; bottom: Driver[] } = { top: [], mid: [], bottom: [] };
-  driversWithTeams.forEach(driver => {
-      const tier = getDriverTier(driver.id);
-      if (tier) driversByTier[tier].push(driver);
-  });
-   for (const tier in driversByTier) {
-    driversByTier[tier as keyof typeof driversByTier].sort((a, b) => {
-      const standingA = driverStandings.find((d) => d.driverId === a.id);
-      const standingB = driverStandings.find((d) => d.driverId === b.id);
-      
-      const posA = standingA ? standingA.position : Infinity;
-      const posB = standingB ? standingB.position : Infinity;
-      
-      return posA - posB;
-    });
+  // Chance for top drivers in mid-tier teams to get poached by top teams
+  const topTeams = teams.filter(t => t.prestige > 7.5).sort((a,b) => b.prestige - a.prestige);
+  const midTeams = teams.filter(t => t.prestige >= 5 && t.prestige <= 7.5);
+
+  if (topTeams.length > 0 && midTeams.length > 0 && Math.random() < 0.25) {
+      const midDrivers = updatedDrivers.filter(d => midTeams.some(t => t.id === d.teamId)).sort((a,b) => b.rating - a.rating);
+      if(midDrivers.length > 0) {
+          const starMidDriver = midDrivers[0]; // Best driver in the midfield
+          
+          for(const topTeam of topTeams){
+              const topTeamDrivers = updatedDrivers.filter(d => d.teamId === topTeam.id).sort((a,b) => a.rating - b.rating);
+              if(topTeamDrivers.length > 0){
+                   const worstTopDriver = topTeamDrivers[0]; // Worst driver in a top team
+                   // If the mid driver is better and wants to move
+                   if (starMidDriver.rating > worstTopDriver.rating + 0.5 && Math.random() < 0.5) {
+                       const swapped = performSwap(starMidDriver.id, worstTopDriver.id);
+                       if(swapped) break; // Only one big transfer of this type per season
+                   }
+              }
+          }
+      }
   }
+  
+  // Chance for underperforming drivers in high-prestige teams to be dropped
+  const highPrestigeTeams = teams.filter(t => t.prestige > 7.0);
+  for(const team of highPrestigeTeams){
+    const teamDrivers = updatedDrivers.filter(d => d.teamId === team.id).sort((a,b) => a.rating - b.rating);
+    if(teamDrivers.length > 1){
+       const underperformer = teamDrivers[0];
+       const teamStanding = seasonResult.constructorStandings.find(cs => cs.teamId === team.id);
+       const driverStanding = seasonResult.driverStandings.find(ds => ds.driverId === underperformer.id);
 
-  const swapProbability = 0.35;
-  if ( driversByTier.top.length > 0 && driversByTier.mid.length > 0 && Math.random() < swapProbability ) {
-    const worstTopDriver = driversByTier.top[driversByTier.top.length - 1];
-    const bestMidDriver = driversByTier.mid[0];
-    const standingWorstTop = driverStandings.find(d => d.driverId === worstTopDriver.id);
-    const standingBestMid = driverStandings.find(d => d.driverId === bestMidDriver.id);
+       // High prestige team with poor results may drop a driver
+       if(teamStanding && teamStanding.position > 4 && Math.random() < 0.4) {
+           const bestAvailableAgent = freeAgents.sort((a,b) => b.rating - a.rating)[0];
+           if (bestAvailableAgent && bestAvailableAgent.rating > underperformer.rating) {
+                const underperformerIndex = updatedDrivers.findIndex(d => d.id === underperformer.id);
+                const replacementIndex = updatedDrivers.findIndex(d => d.id === bestAvailableAgent.id);
+                 if(underperformerIndex !== -1 && replacementIndex !== -1){
+                    recordTransfer(transfers, underperformer.id, team.id, null, currentDrivers, teams);
+                    recordTransfer(transfers, bestAvailableAgent.id, null, team.id, currentDrivers, teams);
+                    
+                    updatedDrivers[underperformerIndex].teamId = null;
+                    updatedDrivers[replacementIndex].teamId = team.id;
 
-    if (standingWorstTop && standingBestMid && standingWorstTop.position > standingBestMid.position) {
-       performSwap(worstTopDriver.id, bestMidDriver.id);
-     }
-  }
-
-  if ( driversByTier.mid.length > 0 && driversByTier.bottom.length > 0 && Math.random() < swapProbability) {
-    const worstMidDriver = driversByTier.mid[driversByTier.mid.length - 1];
-    const bestBottomDriver = driversByTier.bottom[0];
-    const standingWorstMid = driverStandings.find(d => d.driverId === worstMidDriver.id);
-    const standingBestBottom = driverStandings.find(d => d.driverId === bestBottomDriver.id);
-
-    if (standingWorstMid && standingBestBottom && standingWorstMid.position > standingBestBottom.position) {
-       performSwap(worstMidDriver.id, bestBottomDriver.id);
+                    freeAgents = updatedDrivers.filter(d => d.teamId === null);
+                 }
+           }
+       }
     }
   }
+
 
   return { updatedDrivers, transfers };
 }
@@ -418,14 +402,30 @@ export async function handleRatingChanges(
   });
 
   const newTeams = currentTeams.map((team) => {
-    const randomChange =
+    // Performance Rating Change
+    const perfRandomChange =
       Math.random() * (regulationChange.max - regulationChange.min) +
       regulationChange.min;
-    const newRating = Math.max(
+    const newPerfRating = Math.max(
       1,
-      Math.min(10, team.performanceRating + randomChange)
+      Math.min(10, team.performanceRating + perfRandomChange)
     );
-    return { ...team, performanceRating: newRating };
+    
+    // Prestige Change
+    const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
+    let prestigeChange = 0;
+    if (standing) {
+        if (standing.position <= 3) {
+            prestigeChange = Math.random() * 1.5 + 0.5; // Increase: [0.5, 2.0]
+        } else if (standing.position >= 8) {
+            prestigeChange = Math.random() * -1.5 - 0.5; // Decrease: [-2.0, -0.5]
+        } else {
+            prestigeChange = Math.random() * 1 - 0.5; // Fluctuate: [-0.5, 0.5]
+        }
+    }
+    const newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
+
+    return { ...team, performanceRating: newPerfRating, prestige: newPrestige };
   });
 
   return { newDrivers, newTeams };

@@ -125,6 +125,12 @@ export function ApexSimulatorClient({
       prev.map((t) => (t.id === teamId ? { ...t, performanceRating: newRating } : t))
     );
   };
+  
+  const handleTeamPrestigeChange = (teamId: number, newPrestige: number) => {
+    setTeams((prev) =>
+      prev.map((t) => (t.id === teamId ? { ...t, prestige: newPrestige } : t))
+    );
+  };
 
   const handleDriverRatingChange = (driverId: number, newRating: number) => {
     setDrivers((prev) =>
@@ -270,7 +276,7 @@ export function ApexSimulatorClient({
         driversForNextSeason.length > 0 ? driversForNextSeason : drivers,
         teams,
         regulation,
-        seasonResult.driverStandings,
+        seasonResult,
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -532,6 +538,7 @@ export function ApexSimulatorClient({
                     <TeamEditor
                       teams={teams}
                       onTeamRatingChange={handleTeamRatingChange}
+                      onTeamPrestigeChange={handleTeamPrestigeChange}
                     />
                   </TabsContent>
                   <TabsContent value="drivers" className="mt-6">

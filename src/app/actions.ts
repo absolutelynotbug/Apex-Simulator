@@ -69,16 +69,10 @@ export async function advanceToNextSeason(
   currentDrivers: Driver[],
   currentTeams: Team[],
   regulationChange: RegulationChange,
-  originalStandings: DriverStanding[]
+  seasonResult: SeasonResult
 ): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
-  const seasonResultForRatings: SeasonResult = {
-    driverStandings: originalStandings,
-    constructorStandings: [],
-    raceResults: [], 
-  };
-
   const { newDrivers, newTeams } = await handleRatingChanges(
-    seasonResultForRatings,
+    seasonResult,
     currentDrivers,
     currentTeams,
     regulationChange
@@ -145,7 +139,7 @@ export async function simulateMultipleSeasons(
       driversForNextSeason,
       currentTeams,
       regulation,
-      seasonResult.driverStandings
+      seasonResult
     );
     
     // 4. Update state for the next season

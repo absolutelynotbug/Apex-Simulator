@@ -11,6 +11,7 @@ export interface Team {
   name: string;
   color: string;
   performanceRating: number;
+  prestige: number;
 }
 
 export interface Preset {
