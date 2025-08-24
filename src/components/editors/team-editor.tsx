@@ -42,9 +42,6 @@ export function TeamEditor({
                 </Label>
                 <Badge className="text-base">{overallRating.toFixed(2)}</Badge>
             </div>
-             <p className='text-xs text-muted-foreground mt-1'>
-                Calculated as (Chassis Rating + Engine Rating) / 2. This is the value used in simulations.
-             </p>
         </div>
     )
   }
