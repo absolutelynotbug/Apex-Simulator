@@ -30,6 +30,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TeamEditor } from '@/components/editors/team-editor';
 import { DriverEditor } from '@/components/editors/driver-editor';
+import { EngineEditor } from '@/components/editors/engine-editor';
 import { DriverStandingsTable } from '@/components/driver-standings-table';
 import { ConstructorStandingsTable } from '@/components/constructor-standings-table';
 import { RaceRecaps } from '@/components/race-recaps';
@@ -51,6 +52,7 @@ import {
   Calendar,
   BarChart,
   ArrowUp,
+  Zap,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -569,7 +571,7 @@ export function ApexSimulatorClient({
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="teams">
-                  <TabsList className="grid w-full grid-cols-2">
+                  <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="teams">
                       <UsersIcon className="mr-2" />
                       Teams
@@ -577,6 +579,10 @@ export function ApexSimulatorClient({
                     <TabsTrigger value="drivers">
                       <User className="mr-2" />
                       Drivers
+                    </TabsTrigger>
+                    <TabsTrigger value="engines">
+                      <Zap className="mr-2" />
+                      Engines
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="teams" className="mt-6">
@@ -595,6 +601,12 @@ export function ApexSimulatorClient({
                       onDriverTeamChange={handleDriverTeamChange}
                       onAddDriver={handleAddDriver}
                       onBulkAddDrivers={handleBulkAddDrivers}
+                    />
+                  </TabsContent>
+                   <TabsContent value="engines" className="mt-6">
+                    <EngineEditor
+                      engineSuppliers={engineSuppliers}
+                      teams={teams}
                     />
                   </TabsContent>
                 </Tabs>
