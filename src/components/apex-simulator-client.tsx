@@ -387,8 +387,9 @@ export function ApexSimulatorClient({
 
         return (
              <div className="space-y-6 animate-in fade-in duration-500">
+              <Tabs defaultValue="drivers" className="w-full">
                 <div className="flex justify-center mb-4">
-                   <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
+                   <TabsList className="grid w-full grid-cols-4 max-w-lg">
                     <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
                     <TabsTrigger value="constructors">
                       Constructor Standings
@@ -402,7 +403,6 @@ export function ApexSimulatorClient({
                     )}
                   </TabsList>
                 </div>
-              <Tabs defaultValue="drivers" className="w-full">
                 <TabsContent value="drivers">
                   <DriverStandingsTable
                     standings={seasonResult.driverStandings}
