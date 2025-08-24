@@ -389,7 +389,7 @@ export function ApexSimulatorClient({
              <div className="space-y-6 animate-in fade-in duration-500">
               <Tabs defaultValue="drivers" className="w-full">
                 <div className="flex justify-center mb-4">
-                   <TabsList className="grid w-full grid-cols-4 max-w-lg">
+                   <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
                     <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
                     <TabsTrigger value="constructors">
                       Constructor Standings
@@ -540,7 +540,9 @@ export function ApexSimulatorClient({
         </div>
       </header>
 
-      {seasonResult ? <ResultsView /> : (
+      {seasonResult ? (
+        <ResultsView />
+       ) : (
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <Card className="bg-card/50">
@@ -588,9 +590,11 @@ export function ApexSimulatorClient({
                   <TabsContent value="teams" className="mt-6">
                     <TeamEditor
                       teams={teams}
+                      engineSuppliers={engineSuppliers}
                       onTeamRatingChange={handleTeamRatingChange}
                       onTeamPrestigeChange={handleTeamPrestigeChange}
                       isPrestigeEnabled={isPrestigeEnabled}
+                      isEngineSupplierEnabled={isEngineSupplierEnabled}
                     />
                   </TabsContent>
                   <TabsContent value="drivers" className="mt-6">

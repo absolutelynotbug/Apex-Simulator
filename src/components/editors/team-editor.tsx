@@ -1,53 +1,57 @@
 'use client';
 
-import type { Team } from '@/lib/types';
+import type { Team, EngineSupplier } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Trophy } from 'lucide-react';
+import { Trophy, Zap, Car } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { Badge } from '../ui/badge';
+import { Separator } from '../ui/separator';
 
 interface TeamEditorProps {
   teams: Team[];
+  engineSuppliers: EngineSupplier[];
   onTeamRatingChange: (teamId: number, newRating: number) => void;
   onTeamPrestigeChange: (teamId: number, newPrestige: number) => void;
   isPrestigeEnabled: boolean;
+  isEngineSupplierEnabled: boolean;
 }
 
-export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange, isPrestigeEnabled }: TeamEditorProps) {
+export function TeamEditor({ 
+    teams, 
+    engineSuppliers, 
+    onTeamRatingChange, 
+    onTeamPrestigeChange, 
+    isPrestigeEnabled,
+    isEngineSupplierEnabled
+}: TeamEditorProps) {
   
-  const PrestigeDisplay = ({ team }: { team: Team }) => {
-    const [localPrestige, setLocalPrestige] = useState(team.prestige);
+  const OverallPerformanceDisplay = ({ team }: { team: Team }) => {
+    const engine = engineSuppliers.find(e => e.id === team.engineSupplierId);
+    if (!isEngineSupplierEnabled || !engine) return null;
 
-    useEffect(() => {
-        setLocalPrestige(team.prestige);
-    }, [team.prestige]);
-
-    if (!isPrestigeEnabled) return null;
+    const overallRating = (team.performanceRating + engine.rating) / 2;
 
     return (
-       <div className="space-y-3">
-          <div className="flex justify-between items-center">
-            <Label htmlFor={`team-${team.id}-prestige`} className="flex items-center gap-1.5">
-                <Trophy size={14} className="text-amber-400"/>
-                Prestige: {localPrestige.toFixed(1)}
-            </Label>
-          </div>
-          <Slider
-            id={`team-${team.id}-prestige`}
-            min={1}
-            max={10}
-            step={0.1}
-            value={[localPrestige]}
-            onValueChange={(value) => setLocalPrestige(value[0])}
-            onValueCommit={(value) => onTeamPrestigeChange(team.id, value[0])}
-          />
+        <div className='mt-4 pt-4 border-t border-border/50'>
+            <div className="flex justify-between items-center text-lg">
+                <Label className='flex items-center gap-1.5 font-bold'>
+                    <Car size={16} className="text-primary"/>
+                    Overall Rating
+                </Label>
+                <Badge className="text-base">{overallRating.toFixed(2)}</Badge>
+            </div>
+             <p className='text-xs text-muted-foreground mt-1'>
+                Calculated as (Chassis Rating + Engine Rating) / 2. This is the value used in simulations.
+             </p>
         </div>
     )
   }
-
+  
   const PerformanceRatingDisplay = ({ team }: { team: Team }) => {
     const [localRating, setLocalRating] = useState(team.performanceRating);
+    const engine = engineSuppliers.find(e => e.id === team.engineSupplierId);
     
     useEffect(() => {
         setLocalRating(team.performanceRating);
@@ -55,16 +59,24 @@ export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange, is
 
     return (
         <div className="space-y-3">
-            <Label htmlFor={`team-${team.id}-rating`}>Performance Rating: {localRating.toFixed(1)}</Label>
+            <Label htmlFor={`team-${team.id}-rating`} className='flex items-center gap-1.5'>
+                Chassis Rating: {localRating.toFixed(1)}
+            </Label>
             <Slider
-            id={`team-${team.id}-rating`}
-            min={1}
-            max={10}
-            step={0.1}
-            value={[localRating]}
-            onValueChange={(value) => setLocalRating(value[0])}
-            onValueCommit={(value) => onTeamRatingChange(team.id, value[0])}
+                id={`team-${team.id}-rating`}
+                min={1}
+                max={10}
+                step={0.1}
+                value={[localRating]}
+                onValueChange={(value) => setLocalRating(value[0])}
+                onValueCommit={(value) => onTeamRatingChange(team.id, value[0])}
             />
+             {isEngineSupplierEnabled && engine && (
+                <div className='text-xs text-muted-foreground flex items-center gap-1.5'>
+                    <Zap size={12} className='text-yellow-400' />
+                    Engine ({engine.name}): {engine.rating.toFixed(1)}
+                </div>
+            )}
         </div>
     )
   }
@@ -93,6 +105,7 @@ export function TeamEditor({ teams, onTeamRatingChange, onTeamPrestigeChange, is
           </CardHeader>
           <CardContent className="space-y-4">
             <PerformanceRatingDisplay team={team} />
+            <OverallPerformanceDisplay team={team} />
           </CardContent>
         </Card>
       ))}
