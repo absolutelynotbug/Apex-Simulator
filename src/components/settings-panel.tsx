@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2 } from 'lucide-react';
+import { Settings, Trophy, Link2, Zap } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 
@@ -18,6 +18,8 @@ interface SettingsPanelProps {
     onPrestigeEnabledChange: (enabled: boolean) => void;
     isAffiliationEnabled: boolean;
     onAffiliationEnabledChange: (enabled: boolean) => void;
+    isEngineSupplierEnabled: boolean;
+    onEngineSupplierEnabledChange: (enabled: boolean) => void;
 }
 
 export function SettingsPanel({
@@ -25,6 +27,8 @@ export function SettingsPanel({
   onPrestigeEnabledChange,
   isAffiliationEnabled,
   onAffiliationEnabledChange,
+  isEngineSupplierEnabled,
+  onEngineSupplierEnabledChange,
 }: SettingsPanelProps) {
   return (
     <Sheet>
@@ -74,10 +78,24 @@ export function SettingsPanel({
               onCheckedChange={onAffiliationEnabledChange}
             />
           </div>
+           <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="engine-system" className='flex items-center gap-2'>
+                    <Zap size={16} className='text-yellow-400' />
+                    Engine Suppliers
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Factor engine supplier ratings into performance.
+                </p>
+            </div>
+            <Switch
+              id="engine-system"
+              checked={isEngineSupplierEnabled}
+              onCheckedChange={onEngineSupplierEnabledChange}
+            />
+          </div>
         </div>
       </SheetContent>
     </Sheet>
   );
 }
-
-    

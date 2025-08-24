@@ -1,4 +1,4 @@
-import type { Team, Driver, Race, RegulationChange } from './types';
+import type { Team, Driver, Race, RegulationChange, EngineSupplier } from './types';
 import type { Preset } from './presets';
 import { presets as allPresets } from './presets';
 
@@ -7,7 +7,7 @@ if (!defaultPreset) {
     throw new Error("Default preset not found. Please ensure a 'Current Season' preset exists.");
 }
 
-const { teams: defaultTeams, drivers: defaultDrivers } = defaultPreset;
+const { teams: defaultTeams, drivers: defaultDrivers, engineSuppliers: defaultEngineSuppliers } = defaultPreset;
 
 const races: Race[] = [
   { name: 'Bahrain Grand Prix' },
@@ -45,6 +45,7 @@ const regulationChanges: RegulationChange[] = [
 export const getInitialData = () => ({
   teams: defaultTeams,
   drivers: defaultDrivers,
+  engineSuppliers: defaultEngineSuppliers,
   races,
   regulationChanges,
   presets: allPresets,

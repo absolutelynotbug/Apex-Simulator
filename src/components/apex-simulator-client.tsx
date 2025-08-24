@@ -11,6 +11,7 @@ import type {
   DriverStanding,
   Preset,
   DriverCareerStats,
+  EngineSupplier,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -68,6 +69,7 @@ interface ApexSimulatorClientProps {
   races: Race[];
   regulationChanges: RegulationChange[];
   presets: Preset[];
+  initialEngineSuppliers: EngineSupplier[];
 }
 
 export function ApexSimulatorClient({
@@ -76,9 +78,11 @@ export function ApexSimulatorClient({
   races,
   regulationChanges,
   presets,
+  initialEngineSuppliers,
 }: ApexSimulatorClientProps) {
   const [teams, setTeams] = useState<Team[]>(initialTeams);
   const [drivers, setDrivers] = useState<Driver[]>(initialDrivers);
+  const [engineSuppliers, setEngineSuppliers] = useState<EngineSupplier[]>(initialEngineSuppliers);
   const [seasonResult, setSeasonResult] = useState<SeasonResult | null>(null);
   const [careerStats, setCareerStats] = useState<DriverCareerStats[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -90,8 +94,12 @@ export function ApexSimulatorClient({
   );
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
+  
+  // Settings state
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
   const [isAffiliationEnabled, setIsAffiliationEnabled] = useState(true);
+  const [isEngineSupplierEnabled, setIsEngineSupplierEnabled] = useState(true);
+  
   const { toast } = useToast();
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -225,7 +233,7 @@ export function ApexSimulatorClient({
     }
 
     try {
-      const simResults = await simulateSeason(teams, drivers, races);
+      const simResults = await simulateSeason(teams, drivers, races, engineSuppliers, isEngineSupplierEnabled);
       setSeasonResult(simResults);
     } catch (error) {
       console.error('Simulation failed:', error);
@@ -247,7 +255,17 @@ export function ApexSimulatorClient({
      setCareerStats([]);
      
      try {
-       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(teams, drivers, races, regulationChanges, 10, isPrestigeEnabled, isAffiliationEnabled);
+       const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(
+           teams, 
+           drivers, 
+           races,
+           engineSuppliers,
+           regulationChanges, 
+           10, 
+           isPrestigeEnabled, 
+           isAffiliationEnabled,
+           isEngineSupplierEnabled
+        );
        setTeams(finalTeams);
        setDrivers(finalDrivers);
        setSeasonResult(finalSeasonResult);
@@ -325,6 +343,7 @@ export function ApexSimulatorClient({
     setCareerStats([]);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
+    setEngineSuppliers(defaultPreset.engineSuppliers);
     setSelectedPreset('Current Season');
     setSeasonNumber(1);
     toast({
@@ -338,6 +357,7 @@ export function ApexSimulatorClient({
     if (preset) {
         setTeams(preset.teams);
         setDrivers(preset.drivers);
+        setEngineSuppliers(preset.engineSuppliers);
         setSelectedPreset(presetName);
         setSeasonResult(null);
         setOffSeasonActivity([]);
@@ -365,6 +385,42 @@ export function ApexSimulatorClient({
 
         return (
              <div className="space-y-6 animate-in fade-in duration-500">
+                <div className="flex justify-center mb-4">
+                   <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
+                    <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
+                    <TabsTrigger value="constructors">
+                      Constructor Standings
+                    </TabsTrigger>
+                    <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                    {TABS.includes('career') && (
+                      <TabsTrigger value="career">
+                          <BarChart className="mr-2" />
+                          Career Stats
+                      </TabsTrigger>
+                    )}
+                  </TabsList>
+                </div>
+              <Tabs defaultValue="drivers" className="w-full">
+                <TabsContent value="drivers">
+                  <DriverStandingsTable
+                    standings={seasonResult.driverStandings}
+                    teams={teams}
+                    onDriverTeamChange={handleDriverTeamChange}
+                    onStandingsChange={handleStandingsChange}
+                  />
+                </TabsContent>
+                <TabsContent value="constructors">
+                  <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
+                </TabsContent>
+                <TabsContent value="recaps">
+                  <RaceRecaps results={seasonResult.raceResults} />
+                </TabsContent>
+                {TABS.includes('career') && (
+                    <TabsContent value="career">
+                        <CareerStatsTable stats={careerStats} />
+                    </TabsContent>
+                )}
+              </Tabs>
               <div className="grid md:grid-cols-2 gap-4">
                 <Card>
                   <CardHeader>
@@ -440,42 +496,6 @@ export function ApexSimulatorClient({
                   </CardContent>
                 </Card>
               </div>
-              <Tabs defaultValue="drivers" className="w-full">
-                <div className="flex justify-center mb-4">
-                   <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
-                    <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
-                    <TabsTrigger value="constructors">
-                      Constructor Standings
-                    </TabsTrigger>
-                    <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
-                    {TABS.includes('career') && (
-                      <TabsTrigger value="career">
-                          <BarChart className="mr-2" />
-                          Career Stats
-                      </TabsTrigger>
-                    )}
-                  </TabsList>
-                </div>
-                <TabsContent value="drivers">
-                  <DriverStandingsTable
-                    standings={seasonResult.driverStandings}
-                    teams={teams}
-                    onDriverTeamChange={handleDriverTeamChange}
-                    onStandingsChange={handleStandingsChange}
-                  />
-                </TabsContent>
-                <TabsContent value="constructors">
-                  <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
-                </TabsContent>
-                <TabsContent value="recaps">
-                  <RaceRecaps results={seasonResult.raceResults} />
-                </TabsContent>
-                {TABS.includes('career') && (
-                    <TabsContent value="career">
-                        <CareerStatsTable stats={careerStats} />
-                    </TabsContent>
-                )}
-              </Tabs>
             </div>
         )
     }
@@ -512,6 +532,8 @@ export function ApexSimulatorClient({
             onPrestigeEnabledChange={setIsPrestigeEnabled}
             isAffiliationEnabled={isAffiliationEnabled}
             onAffiliationEnabledChange={setIsAffiliationEnabled}
+            isEngineSupplierEnabled={isEngineSupplierEnabled}
+            onEngineSupplierEnabledChange={setIsEngineSupplierEnabled}
           />
         </div>
       </header>

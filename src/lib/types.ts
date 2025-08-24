@@ -6,6 +6,12 @@ export interface Driver {
   age: number;
 }
 
+export interface EngineSupplier {
+  id: number;
+  name: string;
+  rating: number;
+}
+
 export interface Team {
   id: number;
   name: string;
@@ -13,12 +19,14 @@ export interface Team {
   performanceRating: number;
   prestige: number;
   seniorTeamId?: number | null;
+  engineSupplierId: number;
 }
 
 export interface Preset {
   name: string;
   teams: Team[];
   drivers: Driver[];
+  engineSuppliers: EngineSupplier[];
 }
 
 export interface Race {

@@ -15,14 +15,17 @@ import type {
   OffSeasonActivity,
   DriverStanding,
   DriverCareerStats,
+  EngineSupplier,
 } from '@/lib/types';
 
 export async function simulateSeason(
   teams: Team[],
   drivers: Driver[],
-  races: Race[]
+  races: Race[],
+  engineSuppliers: EngineSupplier[],
+  isEngineSupplierEnabled: boolean
 ): Promise<SeasonResult> {
-  const result = await runSimulation(teams, drivers, races, true); // Generate narratives for single season
+  const result = await runSimulation(teams, drivers, races, engineSuppliers, isEngineSupplierEnabled, true); // Generate narratives for single season
   return result;
 }
 
@@ -93,10 +96,12 @@ export async function simulateMultipleSeasons(
   initialTeams: Team[],
   initialDrivers: Driver[],
   races: Race[],
+  engineSuppliers: EngineSupplier[],
   regulationChanges: RegulationChange[],
   numSeasons: number,
   isPrestigeEnabled: boolean,
   isAffiliationEnabled: boolean,
+  isEngineSupplierEnabled: boolean,
 ): Promise<{
   finalSeasonResult: SeasonResult,
   finalTeams: Team[],
@@ -120,7 +125,7 @@ export async function simulateMultipleSeasons(
   // Simulate n-1 seasons in the background
   for (let i = 0; i < numSeasons - 1; i++) {
     // 1. Simulate the season without narratives
-    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, false);
+    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, engineSuppliers, isEngineSupplierEnabled, false);
 
     // Update career stats
     seasonResult.driverStandings.forEach(standing => {
@@ -174,7 +179,7 @@ export async function simulateMultipleSeasons(
   }
   
   // Simulate the final season with full details and narratives
-  const finalSeasonResult = await runSimulation(currentTeams, currentDrivers, races, true);
+  const finalSeasonResult = await runSimulation(currentTeams, currentDrivers, races, engineSuppliers, isEngineSupplierEnabled, true);
 
   // Update career stats for the final season
   finalSeasonResult.driverStandings.forEach(standing => {

@@ -1,25 +1,26 @@
-import type { Team, Driver } from './types';
+import type { Team, Driver, Preset, EngineSupplier } from './types';
 
-export interface Preset {
-  name: string;
-  teams: Team[];
-  drivers: Driver[];
-}
+const ENGINE_SUPPLIERS_2024: EngineSupplier[] = [
+    { id: 1, name: 'Honda RBPT', rating: 9.2 },
+    { id: 2, name: 'Ferrari', rating: 8.8 },
+    { id: 3, name: 'Mercedes', rating: 8.5 },
+    { id: 4, name: 'Renault', rating: 6.0 },
+]
 
 export const presets: Preset[] = [
     {
     name: 'Current Season', // Considered 2024
     teams: [
-        { id: 1, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.1, prestige: 9.5 },
-        { id: 2, name: 'Ferrari', color: '#F91536', performanceRating: 8.6, prestige: 9.2 },
-        { id: 3, name: 'McLaren', color: '#F58020', performanceRating: 8.2, prestige: 8.0 },
-        { id: 4, name: 'Mercedes', color: '#6CD3BF', performanceRating: 7.8, prestige: 8.8 },
-        { id: 5, name: 'Aston Martin', color: '#358C75', performanceRating: 7.1, prestige: 7.0 },
-        { id: 6, name: 'RB', color: '#6692FF', performanceRating: 5.5, prestige: 5.0, seniorTeamId: 1 },
-        { id: 7, name: 'Haas', color: '#B6BABD', performanceRating: 4.6, prestige: 4.0, seniorTeamId: 2 },
-        { id: 8, name: 'Williams', color: '#37BEDD', performanceRating: 4.9, prestige: 6.0, seniorTeamId: 4 },
-        { id: 9, name: 'Sauber', color: '#52E252', performanceRating: 4.2, prestige: 4.5, seniorTeamId: 2 },
-        { id: 10, name: 'Alpine', color: '#2293D1', performanceRating: 3.7, prestige: 5.5 },
+        { id: 1, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.1, prestige: 9.5, engineSupplierId: 1 },
+        { id: 2, name: 'Ferrari', color: '#F91536', performanceRating: 8.6, prestige: 9.2, engineSupplierId: 2 },
+        { id: 3, name: 'McLaren', color: '#F58020', performanceRating: 8.2, prestige: 8.0, engineSupplierId: 3 },
+        { id: 4, name: 'Mercedes', color: '#6CD3BF', performanceRating: 7.8, prestige: 8.8, engineSupplierId: 3 },
+        { id: 5, name: 'Aston Martin', color: '#358C75', performanceRating: 7.1, prestige: 7.0, engineSupplierId: 3 },
+        { id: 6, name: 'RB', color: '#6692FF', performanceRating: 5.5, prestige: 5.0, seniorTeamId: 1, engineSupplierId: 1 },
+        { id: 7, name: 'Haas', color: '#B6BABD', performanceRating: 4.6, prestige: 4.0, seniorTeamId: 2, engineSupplierId: 2 },
+        { id: 8, name: 'Williams', color: '#37BEDD', performanceRating: 4.9, prestige: 6.0, seniorTeamId: 4, engineSupplierId: 3 },
+        { id: 9, name: 'Sauber', color: '#52E252', performanceRating: 4.2, prestige: 4.5, seniorTeamId: 2, engineSupplierId: 2 },
+        { id: 10, name: 'Alpine', color: '#2293D1', performanceRating: 3.7, prestige: 5.5, engineSupplierId: 4 },
     ],
     drivers: [
         // Active Drivers
@@ -51,20 +52,21 @@ export const presets: Preset[] = [
         { id: 25, name: 'Kimi Antonelli', teamId: null, rating: 7.5, age: 17 },
         { id: 26, name: 'Oliver Bearman', teamId: null, rating: 7.4, age: 19 },
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
   {
     name: '2025 Season (Speculative)',
     teams: [
-        { id: 501, name: 'McLaren', color: '#F58020', performanceRating: 9.8, prestige: 9.8 },
-        { id: 502, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.0, prestige: 9.0 },
-        { id: 503, name: 'Ferrari', color: '#F91536', performanceRating: 8.5, prestige: 8.5 },
-        { id: 504, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 8.5, prestige: 8.5 },
-        { id: 505, name: 'Williams', color: '#37BEDD', performanceRating: 7.5, prestige: 7.5, seniorTeamId: 502 },
-        { id: 506, name: 'Sauber', color: '#52E252', performanceRating: 6.5, prestige: 6.5, seniorTeamId: 503 },
-        { id: 507, name: 'Haas', color: '#B6BABD', performanceRating: 6.0, prestige: 6.0, seniorTeamId: 503 },
-        { id: 508, name: 'Aston Martin', color: '#358C75', performanceRating: 6.5, prestige: 6.5 },
-        { id: 509, name: 'Alpine', color: '#2293D1', performanceRating: 5.0, prestige: 5.0 },
-        { id: 510, name: 'Racing Bulls', color: '#6692FF', performanceRating: 6.3, prestige: 6.3, seniorTeamId: 504 },
+        { id: 501, name: 'McLaren', color: '#F58020', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 3 },
+        { id: 502, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.0, prestige: 9.0, engineSupplierId: 3 },
+        { id: 503, name: 'Ferrari', color: '#F91536', performanceRating: 8.5, prestige: 8.5, engineSupplierId: 2 },
+        { id: 504, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 8.5, prestige: 8.5, engineSupplierId: 1 },
+        { id: 505, name: 'Williams', color: '#37BEDD', performanceRating: 7.5, prestige: 7.5, seniorTeamId: 502, engineSupplierId: 3 },
+        { id: 506, name: 'Sauber', color: '#52E252', performanceRating: 6.5, prestige: 6.5, seniorTeamId: 503, engineSupplierId: 2 },
+        { id: 507, name: 'Haas', color: '#B6BABD', performanceRating: 6.0, prestige: 6.0, seniorTeamId: 503, engineSupplierId: 2 },
+        { id: 508, name: 'Aston Martin', color: '#358C75', performanceRating: 6.5, prestige: 6.5, engineSupplierId: 3 },
+        { id: 509, name: 'Alpine', color: '#2293D1', performanceRating: 5.0, prestige: 5.0, engineSupplierId: 4 },
+        { id: 510, name: 'Racing Bulls', color: '#6692FF', performanceRating: 6.3, prestige: 6.3, seniorTeamId: 504, engineSupplierId: 1 },
     ],
     drivers: [
         { id: 501, name: 'Oscar Piastri', teamId: 501, rating: 9.8, age: 24 },
@@ -95,20 +97,21 @@ export const presets: Preset[] = [
         { id: 526, name: 'Mick Schumacher', teamId: null, rating: 6.8, age: 26 },
         { id: 527, name: 'Sergio Pérez', teamId: null, rating: 7.2, age: 35 },
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
   {
     name: '2023 Season',
     teams: [
-        { id: 401, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.8, prestige: 9.8 },
-        { id: 402, name: 'Mercedes', color: '#6CD3BF', performanceRating: 8.0, prestige: 9.0 },
-        { id: 403, name: 'Ferrari', color: '#F91536', performanceRating: 7.8, prestige: 9.2 },
-        { id: 404, name: 'McLaren', color: '#F58020', performanceRating: 7.5, prestige: 8.0 },
-        { id: 405, name: 'Aston Martin', color: '#358C75', performanceRating: 7.2, prestige: 7.5 },
-        { id: 406, name: 'Alpine', color: '#2293D1', performanceRating: 6.0, prestige: 6.5 },
-        { id: 407, name: 'Williams', color: '#37BEDD', performanceRating: 5.0, prestige: 6.0, seniorTeamId: 402 },
-        { id: 408, name: 'AlphaTauri', color: '#6692FF', performanceRating: 4.5, prestige: 5.0, seniorTeamId: 401 },
-        { id: 409, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 4.2, prestige: 4.5, seniorTeamId: 403 },
-        { id: 410, name: 'Haas', color: '#B6BABD', performanceRating: 4.0, prestige: 4.0, seniorTeamId: 403 },
+        { id: 401, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 1 },
+        { id: 402, name: 'Mercedes', color: '#6CD3BF', performanceRating: 8.0, prestige: 9.0, engineSupplierId: 3 },
+        { id: 403, name: 'Ferrari', color: '#F91536', performanceRating: 7.8, prestige: 9.2, engineSupplierId: 2 },
+        { id: 404, name: 'McLaren', color: '#F58020', performanceRating: 7.5, prestige: 8.0, engineSupplierId: 3 },
+        { id: 405, name: 'Aston Martin', color: '#358C75', performanceRating: 7.2, prestige: 7.5, engineSupplierId: 3 },
+        { id: 406, name: 'Alpine', color: '#2293D1', performanceRating: 6.0, prestige: 6.5, engineSupplierId: 4 },
+        { id: 407, name: 'Williams', color: '#37BEDD', performanceRating: 5.0, prestige: 6.0, seniorTeamId: 402, engineSupplierId: 3 },
+        { id: 408, name: 'AlphaTauri', color: '#6692FF', performanceRating: 4.5, prestige: 5.0, seniorTeamId: 401, engineSupplierId: 1 },
+        { id: 409, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 4.2, prestige: 4.5, seniorTeamId: 403, engineSupplierId: 2 },
+        { id: 410, name: 'Haas', color: '#B6BABD', performanceRating: 4.0, prestige: 4.0, seniorTeamId: 403, engineSupplierId: 2 },
     ],
     drivers: [
         { id: 401, name: 'Max Verstappen', teamId: 401, rating: 9.8, age: 25 },
@@ -134,20 +137,21 @@ export const presets: Preset[] = [
         { id: 421, name: 'Daniel Ricciardo', teamId: null, rating: 7.5, age: 33 }, // Replaced de Vries
         { id: 422, name: 'Liam Lawson', teamId: null, rating: 7.3, age: 21 }, // Subbed for Ricciardo
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
     {
     name: '2022 Season',
     teams: [
-        { id: 301, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.5, prestige: 9.5 },
-        { id: 302, name: 'Ferrari', color: '#F91536', performanceRating: 9.2, prestige: 9.2 },
-        { id: 303, name: 'Mercedes', color: '#6CD3BF', performanceRating: 8.5, prestige: 8.8 },
-        { id: 304, name: 'Alpine', color: '#2293D1', performanceRating: 7.0, prestige: 7.0 },
-        { id: 305, name: 'McLaren', color: '#F58020', performanceRating: 6.8, prestige: 8.0 },
-        { id: 306, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 6.0, prestige: 5.0, seniorTeamId: 302 },
-        { id: 307, name: 'Aston Martin', color: '#358C75', performanceRating: 5.5, prestige: 6.0 },
-        { id: 308, name: 'Haas', color: '#B6BABD', performanceRating: 5.0, prestige: 4.5, seniorTeamId: 302 },
-        { id: 309, name: 'AlphaTauri', color: '#6692FF', performanceRating: 4.8, prestige: 5.5, seniorTeamId: 301 },
-        { id: 310, name: 'Williams', color: '#37BEDD', performanceRating: 4.2, prestige: 6.5, seniorTeamId: 303 },
+        { id: 301, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 1 },
+        { id: 302, name: 'Ferrari', color: '#F91536', performanceRating: 9.2, prestige: 9.2, engineSupplierId: 2 },
+        { id: 303, name: 'Mercedes', color: '#6CD3BF', performanceRating: 8.5, prestige: 8.8, engineSupplierId: 3 },
+        { id: 304, name: 'Alpine', color: '#2293D1', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 4 },
+        { id: 305, name: 'McLaren', color: '#F58020', performanceRating: 6.8, prestige: 8.0, engineSupplierId: 3 },
+        { id: 306, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 6.0, prestige: 5.0, seniorTeamId: 302, engineSupplierId: 2 },
+        { id: 307, name: 'Aston Martin', color: '#358C75', performanceRating: 5.5, prestige: 6.0, engineSupplierId: 3 },
+        { id: 308, name: 'Haas', color: '#B6BABD', performanceRating: 5.0, prestige: 4.5, seniorTeamId: 302, engineSupplierId: 2 },
+        { id: 309, name: 'AlphaTauri', color: '#6692FF', performanceRating: 4.8, prestige: 5.5, seniorTeamId: 301, engineSupplierId: 1 },
+        { id: 310, name: 'Williams', color: '#37BEDD', performanceRating: 4.2, prestige: 6.5, seniorTeamId: 303, engineSupplierId: 3 },
     ],
     drivers: [
         { id: 301, name: 'Max Verstappen', teamId: 301, rating: 9.6, age: 24 },
@@ -172,20 +176,21 @@ export const presets: Preset[] = [
         { id: 320, name: 'Nicholas Latifi', teamId: 310, rating: 5.5, age: 26 },
         { id: 321, name: 'Nico Hülkenberg', teamId: null, rating: 7.6, age: 34 },
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
   {
     name: '2021 Season',
     teams: [
-        { id: 101, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.5, prestige: 9.8 },
-        { id: 102, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.4, prestige: 9.2 },
-        { id: 103, name: 'Ferrari', color: '#F91536', performanceRating: 7.0, prestige: 9.0 },
-        { id: 104, name: 'McLaren', color: '#F58020', performanceRating: 7.8, prestige: 8.5 },
-        { id: 105, name: 'Alpine', color: '#2293D1', performanceRating: 6.5, prestige: 6.8 },
-        { id: 106, name: 'AlphaTauri', color: '#6692FF', performanceRating: 6.0, prestige: 5.0, seniorTeamId: 102 },
-        { id: 107, name: 'Aston Martin', color: '#358C75', performanceRating: 5.8, prestige: 5.5 },
-        { id: 108, name: 'Williams', color: '#37BEDD', performanceRating: 4.0, prestige: 7.0, seniorTeamId: 101 },
-        { id: 109, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 3.5, prestige: 4.5, seniorTeamId: 103 },
-        { id: 110, name: 'Haas', color: '#B6BABD', performanceRating: 2.5, prestige: 4.0, seniorTeamId: 103 },
+        { id: 101, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.5, prestige: 9.8, engineSupplierId: 3 },
+        { id: 102, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.4, prestige: 9.2, engineSupplierId: 1 },
+        { id: 103, name: 'Ferrari', color: '#F91536', performanceRating: 7.0, prestige: 9.0, engineSupplierId: 2 },
+        { id: 104, name: 'McLaren', color: '#F58020', performanceRating: 7.8, prestige: 8.5, engineSupplierId: 3 },
+        { id: 105, name: 'Alpine', color: '#2293D1', performanceRating: 6.5, prestige: 6.8, engineSupplierId: 4 },
+        { id: 106, name: 'AlphaTauri', color: '#6692FF', performanceRating: 6.0, prestige: 5.0, seniorTeamId: 102, engineSupplierId: 1 },
+        { id: 107, name: 'Aston Martin', color: '#358C75', performanceRating: 5.8, prestige: 5.5, engineSupplierId: 3 },
+        { id: 108, name: 'Williams', color: '#37BEDD', performanceRating: 4.0, prestige: 7.0, seniorTeamId: 101, engineSupplierId: 3 },
+        { id: 109, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 3.5, prestige: 4.5, seniorTeamId: 103, engineSupplierId: 2 },
+        { id: 110, name: 'Haas', color: '#B6BABD', performanceRating: 2.5, prestige: 4.0, seniorTeamId: 103, engineSupplierId: 2 },
     ],
     drivers: [
         { id: 201, name: 'Lewis Hamilton', teamId: 101, rating: 9.6, age: 36 },
@@ -213,20 +218,21 @@ export const presets: Preset[] = [
         { id: 222, name: 'Alexander Albon', teamId: null, rating: 7.5, age: 25 },
         { id: 223, name: 'Daniil Kvyat', teamId: null, rating: 7.0, age: 27 },
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
   {
     name: '2020 Season',
     teams: [
-        { id: 601, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.8, prestige: 9.8 },
-        { id: 602, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.0, prestige: 9.0 },
-        { id: 603, name: 'McLaren', color: '#F58020', performanceRating: 7.5, prestige: 8.0 },
-        { id: 604, name: 'Racing Point', color: '#F596C8', performanceRating: 8.0, prestige: 6.0 },
-        { id: 605, name: 'Renault', color: '#FFD800', performanceRating: 7.2, prestige: 7.0 },
-        { id: 606, name: 'Ferrari', color: '#F91536', performanceRating: 6.5, prestige: 9.2 },
-        { id: 607, name: 'AlphaTauri', color: '#6692FF', performanceRating: 6.8, prestige: 5.0, seniorTeamId: 602 },
-        { id: 608, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 4.0, prestige: 4.5, seniorTeamId: 606 },
-        { id: 609, name: 'Haas', color: '#B6BABD', performanceRating: 3.5, prestige: 4.0, seniorTeamId: 606 },
-        { id: 610, name: 'Williams', color: '#37BEDD', performanceRating: 3.0, prestige: 7.0, seniorTeamId: 601 },
+        { id: 601, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 3 },
+        { id: 602, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.0, prestige: 9.0, engineSupplierId: 1 },
+        { id: 603, name: 'McLaren', color: '#F58020', performanceRating: 7.5, prestige: 8.0, engineSupplierId: 4 },
+        { id: 604, name: 'Racing Point', color: '#F596C8', performanceRating: 8.0, prestige: 6.0, engineSupplierId: 3 },
+        { id: 605, name: 'Renault', color: '#FFD800', performanceRating: 7.2, prestige: 7.0, engineSupplierId: 4 },
+        { id: 606, name: 'Ferrari', color: '#F91536', performanceRating: 6.5, prestige: 9.2, engineSupplierId: 2 },
+        { id: 607, name: 'AlphaTauri', color: '#6692FF', performanceRating: 6.8, prestige: 5.0, seniorTeamId: 602, engineSupplierId: 1 },
+        { id: 608, name: 'Alfa Romeo', color: '#C92D4B', performanceRating: 4.0, prestige: 4.5, seniorTeamId: 606, engineSupplierId: 2 },
+        { id: 609, name: 'Haas', color: '#B6BABD', performanceRating: 3.5, prestige: 4.0, seniorTeamId: 606, engineSupplierId: 2 },
+        { id: 610, name: 'Williams', color: '#37BEDD', performanceRating: 3.0, prestige: 7.0, seniorTeamId: 601, engineSupplierId: 3 },
     ],
     drivers: [
         { id: 601, name: 'Lewis Hamilton', teamId: 601, rating: 9.7, age: 35 },
@@ -251,21 +257,22 @@ export const presets: Preset[] = [
         { id: 620, name: 'Nicholas Latifi', teamId: 610, rating: 5.0, age: 24 },
         { id: 621, name: 'Nico Hülkenberg', teamId: null, rating: 8.0, age: 32 },
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
   {
     name: '2000 Season',
     teams: [
-        { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8 },
-        { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5 },
-        { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5 },
-        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0 },
-        { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2 },
-        { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5 },
-        { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0 },
-        { id: 708, name: 'Sauber', color: '#00008B', performanceRating: 5.5, prestige: 5.8, seniorTeamId: 701 },
-        { id: 709, name: 'Jaguar', color: '#004225', performanceRating: 5.0, prestige: 6.0 },
-        { id: 710, name: 'Minardi', color: '#FFFF00', performanceRating: 3.0, prestige: 3.0, seniorTeamId: 704 },
-        { id: 711, name: 'Prost', color: '#0000FF', performanceRating: 3.5, prestige: 4.0 },
+        { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 2 },
+        { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 3 },
+        { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 3 }, // BMW
+        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 4 }, // Playlife (Renault)
+        { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 1 }, // Mugen-Honda
+        { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 1 }, // Honda
+        { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 4 }, // Supertec (Renault)
+        { id: 708, name: 'Sauber', color: '#00008B', performanceRating: 5.5, prestige: 5.8, seniorTeamId: 701, engineSupplierId: 2 }, // Petronas (Ferrari)
+        { id: 709, name: 'Jaguar', color: '#004225', performanceRating: 5.0, prestige: 6.0, engineSupplierId: 3 }, // Cosworth (Ford/Merc)
+        { id: 710, name: 'Minardi', color: '#FFFF00', performanceRating: 3.0, prestige: 3.0, seniorTeamId: 704, engineSupplierId: 3 }, // Fondmetal (Ford/Merc)
+        { id: 711, name: 'Prost', color: '#0000FF', performanceRating: 3.5, prestige: 4.0, engineSupplierId: 2 }, // Peugeot (Ferrari-ish link)
     ],
     drivers: [
         { id: 701, name: 'Michael Schumacher', teamId: 701, rating: 9.9, age: 31 },
@@ -291,5 +298,6 @@ export const presets: Preset[] = [
         { id: 721, name: 'Jean Alesi', teamId: 711, rating: 7.7, age: 36 },
         { id: 722, name: 'Nick Heidfeld', teamId: 711, rating: 7.3, age: 23 },
     ],
+    engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
 ];

@@ -10,6 +10,7 @@ import type {
   RaceResult,
   RegulationChange,
   DriverTransfer,
+  EngineSupplier,
 } from './types';
 
 const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -26,6 +27,8 @@ export async function runSimulation(
   teams: Team[],
   drivers: Driver[],
   races: Race[],
+  engineSuppliers: EngineSupplier[],
+  isEngineSupplierEnabled: boolean,
   generateNarratives: boolean = true,
 ): Promise<SeasonResult> {
   const activeDrivers = drivers.filter((d) => d.teamId !== null);
@@ -46,10 +49,17 @@ export async function runSimulation(
     for (const driver of activeDrivers) {
       const team = teams.find((t) => t.id === driver.teamId);
       if (!team) continue;
+      
+      const engine = engineSuppliers.find(e => e.id === team.engineSupplierId);
+
+      let teamPerformance = team.performanceRating;
+      if (isEngineSupplierEnabled && engine) {
+        teamPerformance = (team.performanceRating + engine.rating) / 2;
+      }
 
       const dnfProbability =
         DNF_PROBABILITY_BASE +
-        (10 - team.performanceRating) * 0.005 +
+        (10 - teamPerformance) * 0.005 +
         (10 - driver.rating) * 0.005;
       if (Math.random() < dnfProbability) {
         dnfDrivers.push(driver);
@@ -57,11 +67,11 @@ export async function runSimulation(
         continue;
       }
 
-      const teamPerformance = team.performanceRating * 6;
+      const teamScore = teamPerformance * 6;
       const driverPerformance = driver.rating * 4;
       const randomFactor = Math.random() * 2.5;
 
-      const score = teamPerformance + driverPerformance + randomFactor;
+      const score = teamScore + driverPerformance + randomFactor;
       raceRanking.push({ driver, score });
     }
 
