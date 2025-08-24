@@ -391,9 +391,14 @@ export async function handleRatingChanges(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
   currentTeams: Team[],
+  currentEngineSuppliers: EngineSupplier[],
   regulationChange: RegulationChange,
   isPrestigeEnabled: boolean,
-): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
+): Promise<{
+  newDrivers: Driver[];
+  newTeams: Team[];
+  newEngineSuppliers: EngineSupplier[];
+}> {
   const newDrivers = currentDrivers.map((driver) => {
     let change = 0;
     const currentRating = driver.rating;
@@ -469,5 +474,20 @@ export async function handleRatingChanges(
     return { ...team, performanceRating: newPerfRating, prestige: newPrestige };
   });
 
-  return { newDrivers, newTeams };
+  const newEngineSuppliers = currentEngineSuppliers.map(engine => {
+      let minChange = -1;
+      let maxChange = 1;
+
+      if (regulationChange.value === 'medium' || regulationChange.value === 'big') {
+          minChange = -2;
+          maxChange = 2;
+      }
+      
+      const ratingChange = Math.random() * (maxChange - minChange) + minChange;
+      const newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
+
+      return { ...engine, rating: newRating };
+  });
+
+  return { newDrivers, newTeams, newEngineSuppliers };
 }

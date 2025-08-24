@@ -297,9 +297,10 @@ export function ApexSimulatorClient({
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
-      const { newDrivers, newTeams } = await advanceToNextSeason(
+      const { newDrivers, newTeams, newEngineSuppliers } = await advanceToNextSeason(
         driversForNextSeason.length > 0 ? driversForNextSeason : drivers,
         teams,
+        engineSuppliers,
         regulation,
         seasonResult,
         isPrestigeEnabled
@@ -318,6 +319,7 @@ export function ApexSimulatorClient({
       
       setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
       setTeams(newTeams);
+      setEngineSuppliers(newEngineSuppliers);
       setSeasonNumber(prev => prev + 1);
       toast({
         title: 'New Season!',

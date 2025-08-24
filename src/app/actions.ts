@@ -78,18 +78,20 @@ export async function calculateTransfersAndRetirements(
 export async function advanceToNextSeason(
   currentDrivers: Driver[],
   currentTeams: Team[],
+  currentEngineSuppliers: EngineSupplier[],
   regulationChange: RegulationChange,
   seasonResult: SeasonResult,
   isPrestigeEnabled: boolean
-): Promise<{ newDrivers: Driver[]; newTeams: Team[] }> {
-  const { newDrivers, newTeams } = await handleRatingChanges(
+): Promise<{ newDrivers: Driver[]; newTeams: Team[]; newEngineSuppliers: EngineSupplier[] }> {
+  const { newDrivers, newTeams, newEngineSuppliers } = await handleRatingChanges(
     seasonResult,
     currentDrivers,
     currentTeams,
+    currentEngineSuppliers,
     regulationChange,
     isPrestigeEnabled
   );
-  return { newDrivers, newTeams };
+  return { newDrivers, newTeams, newEngineSuppliers };
 }
 
 export async function simulateMultipleSeasons(
@@ -110,6 +112,7 @@ export async function simulateMultipleSeasons(
 }> {
   let currentTeams = JSON.parse(JSON.stringify(initialTeams));
   let currentDrivers = JSON.parse(JSON.stringify(initialDrivers));
+  let currentEngineSuppliers = JSON.parse(JSON.stringify(engineSuppliers));
   const allDriversEver: Driver[] = [...currentDrivers];
   
   const careerStats: Map<number, DriverCareerStats> = new Map(
@@ -125,7 +128,7 @@ export async function simulateMultipleSeasons(
   // Simulate n-1 seasons in the background
   for (let i = 0; i < numSeasons - 1; i++) {
     // 1. Simulate the season without narratives
-    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, engineSuppliers, isEngineSupplierEnabled, false);
+    const seasonResult = await runSimulation(currentTeams, currentDrivers, races, currentEngineSuppliers, isEngineSupplierEnabled, false);
 
     // Update career stats
     seasonResult.driverStandings.forEach(standing => {
@@ -153,9 +156,10 @@ export async function simulateMultipleSeasons(
     
     // 3. Handle rating changes and team performance changes
     const regulation = regulationChanges[Math.floor(Math.random() * regulationChanges.length)];
-    const { newDrivers, newTeams } = await advanceToNextSeason(
+    const { newDrivers, newTeams, newEngineSuppliers } = await advanceToNextSeason(
       driversForNextSeason,
       currentTeams,
+      currentEngineSuppliers,
       regulation,
       seasonResult,
       isPrestigeEnabled
@@ -176,10 +180,11 @@ export async function simulateMultipleSeasons(
     
     currentDrivers = [...nextSeasonDrivers, ...newFreeAgents];
     currentTeams = newTeams;
+    currentEngineSuppliers = newEngineSuppliers;
   }
   
   // Simulate the final season with full details and narratives
-  const finalSeasonResult = await runSimulation(currentTeams, currentDrivers, races, engineSuppliers, isEngineSupplierEnabled, true);
+  const finalSeasonResult = await runSimulation(currentTeams, currentDrivers, races, currentEngineSuppliers, isEngineSupplierEnabled, true);
 
   // Update career stats for the final season
   finalSeasonResult.driverStandings.forEach(standing => {
