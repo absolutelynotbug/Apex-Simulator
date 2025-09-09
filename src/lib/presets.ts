@@ -2,9 +2,9 @@ import type { Team, Driver, Preset, EngineSupplier } from './types';
 
 const ENGINE_SUPPLIERS_2024: EngineSupplier[] = [
     { id: 1, name: 'Honda RBPT', rating: 9.2 },
-    { id: 2, name: 'Ferrari', rating: 8.8 },
-    { id: 3, name: 'Mercedes', rating: 8.5 },
-    { id: 4, name: 'Renault', rating: 6.0 },
+    { id: 2, name: 'Ferrari', rating: 8.8, isWorksTeam: true },
+    { id: 3, name: 'Mercedes', rating: 8.5, isWorksTeam: true },
+    { id: 4, name: 'Renault', rating: 6.0, isWorksTeam: true },
 ]
 
 export const presets: Preset[] = [

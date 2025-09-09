@@ -12,6 +12,7 @@ export interface EngineSupplier {
   id: number;
   name: string;
   rating: number;
+  isWorksTeam?: boolean;
 }
 
 export interface Team {
@@ -84,9 +85,9 @@ export interface DriverTransfer {
 }
 
 export interface OffSeasonActivity {
-  type: 'transfer' | 'retirement' | 'promotion' | 'contract';
+  type: 'transfer' | 'retirement' | 'promotion' | 'contract' | 'engine';
   message: string;
-  driverName: string;
+  driverName?: string; // Can be optional for engine activities
 }
 
 // This is no longer used for multi-season, but kept for potential future use.

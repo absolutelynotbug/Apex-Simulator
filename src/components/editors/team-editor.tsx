@@ -4,7 +4,7 @@ import type { Team, EngineSupplier } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Trophy, Zap, Car } from 'lucide-react';
+import { Trophy, Zap, Car, FileText } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
@@ -16,6 +16,7 @@ interface TeamEditorProps {
   onTeamPrestigeChange: (teamId: number, newPrestige: number) => void;
   isPrestigeEnabled: boolean;
   isEngineSupplierEnabled: boolean;
+  isContractsEnabled: boolean;
 }
 
 export function TeamEditor({ 
@@ -24,7 +25,8 @@ export function TeamEditor({
     onTeamRatingChange, 
     onTeamPrestigeChange, 
     isPrestigeEnabled,
-    isEngineSupplierEnabled
+    isEngineSupplierEnabled,
+    isContractsEnabled,
 }: TeamEditorProps) {
   
   const OverallPerformanceDisplay = ({ team }: { team: Team }) => {
@@ -69,9 +71,17 @@ export function TeamEditor({
                 onValueCommit={(value) => onTeamRatingChange(team.id, value[0])}
             />
              {isEngineSupplierEnabled && engine && (
-                <div className='text-xs text-muted-foreground flex items-center gap-1.5'>
-                    <Zap size={12} className='text-yellow-400' />
-                    Engine ({engine.name}): {engine.rating.toFixed(1)}
+                <div className='text-xs text-muted-foreground flex items-center justify-between'>
+                    <span className='flex items-center gap-1.5'>
+                        <Zap size={12} className='text-yellow-400' />
+                        Engine ({engine.name}): {engine.rating.toFixed(1)}
+                    </span>
+                    {isContractsEnabled && (
+                        <span className='flex items-center gap-1'>
+                            <FileText size={12} className='text-rose-400/70'/>
+                            Contract: {team.engineContractRemaining} yr(s)
+                        </span>
+                    )}
                 </div>
             )}
         </div>

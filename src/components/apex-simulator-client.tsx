@@ -305,13 +305,14 @@ export function ApexSimulatorClient({
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
-      const { newDrivers, newTeams, newEngineSuppliers } = await advanceToNextSeason(
+      const { newDrivers, newTeams, newEngineSuppliers, engineActivities } = await advanceToNextSeason(
         driversForNextSeason.length > 0 ? driversForNextSeason : drivers,
         teams,
         engineSuppliers,
         regulation,
         seasonResult,
-        isPrestigeEnabled
+        isPrestigeEnabled,
+        isContractsEnabled,
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -335,7 +336,11 @@ export function ApexSimulatorClient({
           "Driver rosters and ratings have been updated for the new season.",
       });
       setSeasonResult(null);
-      setOffSeasonActivity([]);
+      
+      // We are showing engine activities from the NEXT season in the current off-season screen.
+      // This is a bit of a hack, but it's the easiest way to show this info to the user.
+      setOffSeasonActivity(prev => [...prev, ...engineActivities]);
+      
       setCareerStats([]);
     } catch (error) {
       console.error('Failed to advance to next season:', error);
@@ -395,6 +400,7 @@ export function ApexSimulatorClient({
         retirement: <TrendingDown size={14} className="text-destructive" />,
         promotion: <ArrowUp size={14} className="text-green-400" />,
         contract: <FileText size={14} className="text-rose-400" />,
+        engine: <Zap size={14} className="text-yellow-400" />,
     }
 
     return (
@@ -607,6 +613,7 @@ export function ApexSimulatorClient({
                       onTeamPrestigeChange={handleTeamPrestigeChange}
                       isPrestigeEnabled={isPrestigeEnabled}
                       isEngineSupplierEnabled={isEngineSupplierEnabled}
+                      isContractsEnabled={isContractsEnabled}
                     />
                   </TabsContent>
                   <TabsContent value="drivers" className="mt-6">

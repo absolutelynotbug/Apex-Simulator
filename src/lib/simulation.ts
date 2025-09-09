@@ -462,10 +462,12 @@ export async function handleRatingChanges(
   currentEngineSuppliers: EngineSupplier[],
   regulationChange: RegulationChange,
   isPrestigeEnabled: boolean,
+  isContractsEnabled: boolean,
 ): Promise<{
   newDrivers: Driver[];
   newTeams: Team[];
   newEngineSuppliers: EngineSupplier[];
+  engineActivities: OffSeasonActivity[];
 }> {
   const newDrivers = currentDrivers.map((driver) => {
     let change = 0;
@@ -511,28 +513,56 @@ export async function handleRatingChanges(
     return { ...driver, rating: newRating };
   });
 
+  const engineActivities: OffSeasonActivity[] = [];
+
   // Decrement engine contract remaining years
   let updatedTeams = currentTeams.map(team => ({
       ...team,
-      engineContractRemaining: Math.max(0, team.engineContractRemaining - 1),
+      engineContractRemaining: Math.max(0, isContractsEnabled ? team.engineContractRemaining - 1 : 1),
   }));
 
   // Handle engine supplier changes for teams whose contracts are up
-  const teamsWithExpiredEngineContracts = updatedTeams.filter(t => t.engineContractRemaining === 0);
-  for (const team of teamsWithExpiredEngineContracts) {
-      const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
-      // High prestige teams might look for an upgrade
-      if (isPrestigeEnabled && team.prestige > 7.0 && Math.random() < 0.3) {
-          const betterEngines = currentEngineSuppliers.filter(e => e.rating > currentEngine.rating + 0.5).sort((a,b) => b.rating - a.rating);
-          if (betterEngines.length > 0) {
-              const newEngine = betterEngines[0];
-              team.engineSupplierId = newEngine.id;
-              team.engineContractRemaining = Math.floor(Math.random() * 3) + 2; // 2-4 years
-          }
-      } else {
-          // Default: Renew with current supplier
-          team.engineContractRemaining = Math.floor(Math.random() * 3) + 2; // 2-4 years
-      }
+  if (isContractsEnabled) {
+    const teamsWithExpiredEngineContracts = updatedTeams.filter(t => t.engineContractRemaining === 0);
+    for (const team of teamsWithExpiredEngineContracts) {
+        const teamIndex = updatedTeams.findIndex(t => t.id === team.id);
+        if (teamIndex === -1) continue;
+
+        const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
+        const newDuration = Math.floor(Math.random() * 3) + 2; // 2-4 years
+        
+        // Works teams always renew with themselves
+        if (currentEngine.isWorksTeam && team.name === currentEngine.name) {
+            updatedTeams[teamIndex].engineContractRemaining = newDuration;
+            engineActivities.push({
+                type: 'engine',
+                message: `${team.name} has renewed its Power Unit partnership for another ${newDuration} years.`
+            });
+            continue;
+        }
+
+        // High prestige teams might look for an upgrade
+        if (isPrestigeEnabled && team.prestige > 7.0 && Math.random() < 0.3) {
+            const betterEngines = currentEngineSuppliers.filter(e => e.rating > currentEngine.rating + 0.5).sort((a,b) => b.rating - a.rating);
+            if (betterEngines.length > 0) {
+                const newEngine = betterEngines[0];
+                updatedTeams[teamIndex].engineSupplierId = newEngine.id;
+                updatedTeams[teamIndex].engineContractRemaining = newDuration;
+                engineActivities.push({
+                    type: 'engine',
+                    message: `${team.name} signs a new ${newDuration}-year Power Unit deal with ${newEngine.name}.`
+                });
+                continue;
+            }
+        } 
+        
+        // Default: Renew with current supplier
+        updatedTeams[teamIndex].engineContractRemaining = newDuration;
+        engineActivities.push({
+            type: 'engine',
+            message: `${team.name} has renewed its Power Unit partnership with ${currentEngine.name} for another ${newDuration} years.`
+        });
+    }
   }
 
 
@@ -582,5 +612,5 @@ export async function handleRatingChanges(
       return { ...engine, rating: newRating };
   });
 
-  return { newDrivers, newTeams, newEngineSuppliers };
+  return { newDrivers, newTeams, newEngineSuppliers, engineActivities };
 }
