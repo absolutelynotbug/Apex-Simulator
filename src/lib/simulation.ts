@@ -343,9 +343,6 @@ export async function handleDriverTransfers(
              if (replacement) {
                  const replacementIndex = updatedDrivers.findIndex(d => d.id === replacement.id);
                  const oldDriverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
-
-                 // Record the replacement
-                 recordTransfer(transfers, replacement.id, null, team.id, currentDrivers, teams, false, driver.name);
                  
                  // Old driver becomes a free agent
                  updatedDrivers[oldDriverIndex].teamId = null;
