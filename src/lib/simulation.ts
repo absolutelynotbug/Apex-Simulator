@@ -11,6 +11,7 @@ import type {
   RegulationChange,
   DriverTransfer,
   EngineSupplier,
+  OffSeasonActivity,
 } from './types';
 
 const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -198,7 +199,11 @@ export async function handleRetirementsAndAging(currentDrivers: Driver[]): Promi
   retiredDrivers: Driver[];
 }> {
   const retiredDrivers: Driver[] = [];
-  const agedDrivers = currentDrivers.map(d => ({ ...d, age: d.age + 1 }));
+  const agedDrivers = currentDrivers.map(d => ({ 
+      ...d, 
+      age: d.age + 1,
+      seasonsRemaining: Math.max(0, d.seasonsRemaining - 1),
+  }));
   
   const remainingDrivers = agedDrivers.filter(driver => {
       let retirementProb = 0;
@@ -208,6 +213,11 @@ export async function handleRetirementsAndAging(currentDrivers: Driver[]): Promi
           retirementProb = 0.15; // 15% at 38
       } else if (driver.age >= 35) {
           retirementProb = 0.05; // 5% at 35
+      }
+
+      // If contract is up, more likely to retire
+      if (driver.seasonsRemaining === 0) {
+          retirementProb *= 1.5;
       }
 
       if (Math.random() < retirementProb) {
@@ -227,13 +237,25 @@ export async function handleDriverTransfers(
   teams: Team[],
   isPrestigeEnabled: boolean,
   isAffiliationEnabled: boolean,
+  isContractsEnabled: boolean,
 ): Promise<{
   updatedDrivers: Driver[];
   transfers: DriverTransfer[];
+  contractActivities: OffSeasonActivity[];
 }> {
   let updatedDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   const transfers: DriverTransfer[] = [];
+  const contractActivities: OffSeasonActivity[] = [];
+
+  const getDriversInTeam = (teamId: number) => updatedDrivers.filter(d => d.teamId === teamId);
   
+  // Free agents are drivers whose contract is up OR they have no team
+  let freeAgents = updatedDrivers.filter(d => (isContractsEnabled && d.seasonsRemaining === 0) || d.teamId === null)
+    .sort((a,b) => b.rating - a.rating);
+  
+  // Drivers locked into a contract
+  let lockedDrivers = isContractsEnabled ? updatedDrivers.filter(d => d.seasonsRemaining > 0) : [];
+
   const performSwap = (driver1Id: number, driver2Id: number, isPromotion: boolean = false) => {
     const driver1Index = updatedDrivers.findIndex((d) => d.id === driver1Id);
     const driver2Index = updatedDrivers.findIndex((d) => d.id === driver2Id);
@@ -258,7 +280,7 @@ export async function handleDriverTransfers(
           const juniorTeams = teams.filter(t => t.seniorTeamId === seniorTeam.id);
           if (juniorTeams.length === 0) continue;
 
-          const seniorTeamDrivers = updatedDrivers.filter(d => d.teamId === seniorTeam.id).sort((a,b) => a.rating - b.rating);
+          const seniorTeamDrivers = getDriversInTeam(seniorTeam.id).sort((a,b) => a.rating - b.rating);
           const juniorTeamDrivers = updatedDrivers.filter(d => juniorTeams.some(jt => jt.id === d.teamId)).sort((a,b) => b.rating - a.rating);
 
           if (seniorTeamDrivers.length === 0 || juniorTeamDrivers.length === 0) continue;
@@ -266,14 +288,18 @@ export async function handleDriverTransfers(
           const worstSeniorDriver = seniorTeamDrivers[0];
           const bestJuniorDriver = juniorTeamDrivers[0];
           
-          // Conditions for a promotion swap
+          if (isContractsEnabled && (worstSeniorDriver.seasonsRemaining > 0 || bestJuniorDriver.seasonsRemaining > 0)) {
+              continue; // Can't promote if one of them is in a contract
+          }
+          
           const ratingGap = bestJuniorDriver.rating - worstSeniorDriver.rating;
-          const wantsToMove = Math.random() < 0.2 + ratingGap * 0.2; // Higher rating gap increases chance
+          const wantsToMove = Math.random() < 0.2 + ratingGap * 0.2; 
           
           if (ratingGap > 0.5 && wantsToMove) {
               const swapped = performSwap(bestJuniorDriver.id, worstSeniorDriver.id, true);
               if (swapped) {
-                 // To prevent a driver from being swapped again in the same off-season
+                 lockedDrivers.push(...updatedDrivers.filter(d => d.id === bestJuniorDriver.id || d.id === worstSeniorDriver.id));
+                 freeAgents = freeAgents.filter(d => d.id !== bestJuniorDriver.id && d.id !== worstSeniorDriver.id);
                  continue;
               }
           }
@@ -282,10 +308,50 @@ export async function handleDriverTransfers(
 
 
   let driversWithTeams = updatedDrivers.filter(d => d.teamId !== null);
-  let freeAgents = updatedDrivers.filter(d => d.teamId === null)
-    .sort((a,b) => b.rating - a.rating); // Best free agents first
+  
+  // RENEW existing contracts first
+  if (isContractsEnabled) {
+      const driversWithExpiredContracts = updatedDrivers.filter(d => d.seasonsRemaining === 0 && d.teamId !== null);
 
-  // Identify teams with open seats (due to retirements or other moves)
+      driversWithExpiredContracts.forEach(driver => {
+         const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
+         let renewalChance = 0.5; // Base chance
+         if (standing) {
+            if (standing.position <= 5) renewalChance = 0.95;
+            else if (standing.position <=10) renewalChance = 0.8;
+            else if (standing.position > 15) renewalChance = 0.3;
+         }
+
+         if (Math.random() < renewalChance) {
+             const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
+             const driverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
+             if (driverIndex !== -1) {
+                 updatedDrivers[driverIndex].seasonsRemaining = newDuration;
+                 updatedDrivers[driverIndex].contractDuration = newDuration;
+                 // Remove from free agents list as they've been renewed
+                 freeAgents = freeAgents.filter(d => d.id !== driver.id);
+                 contractActivities.push({
+                     type: 'contract',
+                     driverName: driver.name,
+                     message: `${driver.name} signs a new ${newDuration}-year contract.`
+                 });
+             }
+         } else {
+             // Contract not renewed, driver becomes a free agent
+             const driverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
+             if (driverIndex !== -1) {
+                updatedDrivers[driverIndex].teamId = null;
+             }
+         }
+      });
+  }
+
+  // Update free agents list after renewals
+  freeAgents = updatedDrivers.filter(d => (isContractsEnabled && d.seasonsRemaining === 0) || d.teamId === null)
+    .sort((a,b) => b.rating - a.rating);
+
+
+  // Identify teams with open seats
   const teamDriverCounts: {[teamId: number]: number} = {};
   updatedDrivers.filter(d => d.teamId !== null).forEach(d => {
     if (d.teamId) {
@@ -305,9 +371,10 @@ export async function handleDriverTransfers(
             let newHire: Driver | undefined;
             let newHireIndexInFa = -1;
 
+            // Find a suitable free agent
             for(let j = 0; j < freeAgents.length; j++){
                 const agent = freeAgents[j];
-                const prestigeThreshold = 2 + (agent.rating - 5) * 0.8; 
+                const prestigeThreshold = isPrestigeEnabled ? 2 + (agent.rating - 5) * 0.8 : 0; 
                 if(!isPrestigeEnabled || team.prestige > prestigeThreshold || freeAgents.length === 1){
                     newHire = agent;
                     newHireIndexInFa = j;
@@ -321,30 +388,33 @@ export async function handleDriverTransfers(
                 if(newHireIndexInAll !== -1) {
                     recordTransfer(transfers, newHire.id, null, team.id, currentDrivers, teams);
                     updatedDrivers[newHireIndexInAll].teamId = team.id;
+                    if(isContractsEnabled) {
+                        const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
+                        updatedDrivers[newHireIndexInAll].seasonsRemaining = newDuration;
+                        updatedDrivers[newHireIndexInAll].contractDuration = newDuration;
+                    }
                 }
             }
         }
      }
   }
-  
-  // Update lists after filling seats
-  freeAgents = updatedDrivers.filter(d => d.teamId === null).sort((a,b) => b.rating - a.rating);
 
-  // --- INTER-TEAM TRANSFERS (Prestige-based) ---
+  // --- INTER-TEAM TRANSFERS (Prestige-based for drivers out of contract) ---
   if(isPrestigeEnabled){
-    // Chance for top drivers in mid-tier teams to get poached by top teams
+    const outOfContractDrivers = updatedDrivers.filter(d => isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null);
+
     const topTeams = teams.filter(t => t.prestige > 7.5 && !t.seniorTeamId).sort((a,b) => b.prestige - a.prestige);
     const midTeams = teams.filter(t => t.prestige >= 5 && t.prestige <= 7.5);
 
     if (topTeams.length > 0 && midTeams.length > 0 && Math.random() < 0.25) {
-        const midDrivers = updatedDrivers.filter(d => midTeams.some(t => t.id === d.teamId)).sort((a,b) => b.rating - a.rating);
-        if(midDrivers.length > 0) {
-            const starMidDriver = midDrivers[0];
+        const starMidDrivers = outOfContractDrivers.filter(d => midTeams.some(t => t.id === d.teamId)).sort((a,b) => b.rating - a.rating);
+        if(starMidDrivers.length > 0) {
+            const starMidDriver = starMidDrivers[0];
             
             for(const topTeam of topTeams){
-                const topTeamDrivers = updatedDrivers.filter(d => d.teamId === topTeam.id).sort((a,b) => a.rating - b.rating);
-                if(topTeamDrivers.length > 0){
-                    const worstTopDriver = topTeamDrivers[0];
+                const driversInNeed = outOfContractDrivers.filter(d => d.teamId === topTeam.id).sort((a,b) => a.rating - b.rating);
+                if(driversInNeed.length > 0){
+                    const worstTopDriver = driversInNeed[0];
                     if (starMidDriver.rating > worstTopDriver.rating + 0.5 && Math.random() < 0.5) {
                         performSwap(starMidDriver.id, worstTopDriver.id);
                         break; 
@@ -353,37 +423,9 @@ export async function handleDriverTransfers(
             }
         }
     }
-    
-    // Chance for underperforming drivers in high-prestige teams to be dropped for a top free agent
-    const highPrestigeTeams = teams.filter(t => t.prestige > 7.0);
-    for(const team of highPrestigeTeams){
-      const teamDrivers = updatedDrivers.filter(d => d.teamId === team.id).sort((a,b) => a.rating - b.rating);
-      if(teamDrivers.length > 1){
-        const underperformer = teamDrivers[0];
-        const teamStanding = seasonResult.constructorStandings.find(cs => cs.teamId === team.id);
-
-        if(teamStanding && teamStanding.position > 4 && Math.random() < 0.4) {
-            const bestAvailableAgent = freeAgents[0];
-            if (bestAvailableAgent && bestAvailableAgent.rating > underperformer.rating) {
-                  const underperformerIndex = updatedDrivers.findIndex(d => d.id === underperformer.id);
-                  const replacementIndex = updatedDrivers.findIndex(d => d.id === bestAvailableAgent.id);
-                  
-                  if(underperformerIndex !== -1 && replacementIndex !== -1){
-                      recordTransfer(transfers, underperformer.id, team.id, null, currentDrivers, teams);
-                      recordTransfer(transfers, bestAvailableAgent.id, null, team.id, currentDrivers, teams);
-                      
-                      updatedDrivers[underperformerIndex].teamId = null;
-                      updatedDrivers[replacementIndex].teamId = team.id;
-
-                      freeAgents = updatedDrivers.filter(d => d.teamId === null);
-                  }
-            }
-        }
-      }
-    }
   }
 
-  return { updatedDrivers, transfers };
+  return { updatedDrivers, transfers, contractActivities };
 }
 
 
@@ -443,7 +485,32 @@ export async function handleRatingChanges(
     return { ...driver, rating: newRating };
   });
 
-  const newTeams = currentTeams.map((team) => {
+  // Decrement engine contract remaining years
+  let updatedTeams = currentTeams.map(team => ({
+      ...team,
+      engineContractRemaining: Math.max(0, team.engineContractRemaining - 1),
+  }));
+
+  // Handle engine supplier changes for teams whose contracts are up
+  const teamsWithExpiredEngineContracts = updatedTeams.filter(t => t.engineContractRemaining === 0);
+  for (const team of teamsWithExpiredEngineContracts) {
+      const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
+      // High prestige teams might look for an upgrade
+      if (isPrestigeEnabled && team.prestige > 7.0 && Math.random() < 0.3) {
+          const betterEngines = currentEngineSuppliers.filter(e => e.rating > currentEngine.rating + 0.5).sort((a,b) => b.rating - a.rating);
+          if (betterEngines.length > 0) {
+              const newEngine = betterEngines[0];
+              team.engineSupplierId = newEngine.id;
+              team.engineContractRemaining = Math.floor(Math.random() * 3) + 2; // 2-4 years
+          }
+      } else {
+          // Default: Renew with current supplier
+          team.engineContractRemaining = Math.floor(Math.random() * 3) + 2; // 2-4 years
+      }
+  }
+
+
+  const newTeams = updatedTeams.map((team) => {
     // Performance Rating Change
     const perfRandomChange =
       Math.random() * (regulationChange.max - regulationChange.min) +

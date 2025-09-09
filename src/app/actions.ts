@@ -35,6 +35,7 @@ export async function calculateTransfersAndRetirements(
   currentTeams: Team[],
   isPrestigeEnabled: boolean,
   isAffiliationEnabled: boolean,
+  isContractsEnabled: boolean
 ): Promise<{
   driversForNextSeason: Driver[];
   offSeasonActivity: OffSeasonActivity[];
@@ -54,7 +55,8 @@ export async function calculateTransfersAndRetirements(
     agedDrivers,
     currentTeams,
     isPrestigeEnabled,
-    isAffiliationEnabled
+    isAffiliationEnabled,
+    isContractsEnabled,
   );
   
   const transferActivities: OffSeasonActivity[] = transfers.map(t => {
@@ -104,6 +106,7 @@ export async function simulateMultipleSeasons(
   isPrestigeEnabled: boolean,
   isAffiliationEnabled: boolean,
   isEngineSupplierEnabled: boolean,
+  isContractsEnabled: boolean,
 ): Promise<{
   finalSeasonResult: SeasonResult,
   finalTeams: Team[],
@@ -152,6 +155,7 @@ export async function simulateMultipleSeasons(
       currentTeams,
       isPrestigeEnabled,
       isAffiliationEnabled,
+      isContractsEnabled,
     );
     
     // 3. Handle rating changes and team performance changes

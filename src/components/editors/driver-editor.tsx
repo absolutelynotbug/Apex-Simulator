@@ -28,7 +28,7 @@ interface DriverEditorProps {
   onDriverRatingChange: (driverId: number, newRating: number) => void;
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
   onAddDriver: (name: string, age: number, rating: number) => void;
-  onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId'>[]) => void;
+  onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => void;
 }
 
 export function DriverEditor({ 
@@ -64,7 +64,7 @@ export function DriverEditor({
         const reader = new FileReader();
         reader.onload = (e) => {
             const text = e.target?.result as string;
-            const newDrivers: Omit<Driver, 'id' | 'teamId'>[] = [];
+            const newDrivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[] = [];
             const lines = text.split(/\r?\n/);
             lines.forEach(line => {
                 const parts = line.split(',');

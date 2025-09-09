@@ -4,6 +4,8 @@ export interface Driver {
   rating: number;
   teamId: number | null; // Can be null for free agents
   age: number;
+  contractDuration: number; // 1-3 seasons
+  seasonsRemaining: number;
 }
 
 export interface EngineSupplier {
@@ -20,6 +22,7 @@ export interface Team {
   prestige: number;
   seniorTeamId?: number | null;
   engineSupplierId: number;
+  engineContractRemaining: number; // 2-4 seasons
 }
 
 export interface Preset {
@@ -53,7 +56,7 @@ export interface DriverStanding {
 
 export interface ConstructorStanding {
   teamId: number;
-  teamName: string;
+  teamName:string;
   teamColor: string;
   points: number;
   position: number;
@@ -80,7 +83,7 @@ export interface DriverTransfer {
 }
 
 export interface OffSeasonActivity {
-  type: 'transfer' | 'retirement' | 'promotion';
+  type: 'transfer' | 'retirement' | 'promotion' | 'contract';
   message: string;
   driverName: string;
 }

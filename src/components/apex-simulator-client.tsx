@@ -53,6 +53,7 @@ import {
   BarChart,
   ArrowUp,
   Zap,
+  FileText,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -101,6 +102,7 @@ export function ApexSimulatorClient({
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
   const [isAffiliationEnabled, setIsAffiliationEnabled] = useState(true);
   const [isEngineSupplierEnabled, setIsEngineSupplierEnabled] = useState(true);
+  const [isContractsEnabled, setIsContractsEnabled] = useState(true);
   
   const { toast } = useToast();
   
@@ -111,6 +113,8 @@ export function ApexSimulatorClient({
       rating,
       age,
       teamId: null,
+      contractDuration: 1,
+      seasonsRemaining: 1,
     };
     setDrivers(prev => [...prev, newDriver]);
     toast({
@@ -119,12 +123,14 @@ export function ApexSimulatorClient({
     })
   };
   
-  const handleBulkAddDrivers = (newDrivers: Omit<Driver, 'id' | 'teamId'>[]) => {
+  const handleBulkAddDrivers = (newDrivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => {
     let maxId = Math.max(0, ...drivers.map(d => d.id));
     const driversToAdd: Driver[] = newDrivers.map(d => ({
         ...d,
         id: ++maxId,
         teamId: null,
+        contractDuration: 1,
+        seasonsRemaining: 1,
     }));
     setDrivers(prev => [...prev, ...driversToAdd]);
     toast({
@@ -191,7 +197,7 @@ export function ApexSimulatorClient({
     if (seasonResult) {
       handleCalculateTransfersAndRetirements();
     }
-  }, [seasonResult?.driverStandings, isPrestigeEnabled, isAffiliationEnabled]);
+  }, [seasonResult?.driverStandings, isPrestigeEnabled, isAffiliationEnabled, isContractsEnabled]);
   
   const handleCalculateTransfersAndRetirements = async () => {
     if (!seasonResult) return;
@@ -202,7 +208,8 @@ export function ApexSimulatorClient({
         drivers,
         teams,
         isPrestigeEnabled,
-        isAffiliationEnabled
+        isAffiliationEnabled,
+        isContractsEnabled,
       );
       setDriversForNextSeason(driversForNextSeason);
       setOffSeasonActivity(offSeasonActivity);
@@ -266,7 +273,8 @@ export function ApexSimulatorClient({
            10, 
            isPrestigeEnabled, 
            isAffiliationEnabled,
-           isEngineSupplierEnabled
+           isEngineSupplierEnabled,
+           isContractsEnabled
         );
        setTeams(finalTeams);
        setDrivers(finalDrivers);
@@ -375,135 +383,135 @@ export function ApexSimulatorClient({
   }
   
   const ResultsView = () => {
-    if (seasonResult) {
-        const TABS = ['drivers', 'constructors', 'recaps'];
-        if (careerStats.length > 0) {
-            TABS.push('career');
-        }
-        
-        const activityIcons = {
-            transfer: <ArrowRight size={14} className="text-primary"/>,
-            retirement: <TrendingDown size={14} className="text-destructive" />,
-            promotion: <ArrowUp size={14} className="text-green-400" />,
-        }
+    if (!seasonResult) return null;
 
-        return (
-             <div className="space-y-6 animate-in fade-in duration-500">
-              <Tabs defaultValue="drivers" className="w-full">
-                <div className="flex justify-center mb-4">
-                   <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
-                    <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
-                    <TabsTrigger value="constructors">
-                      Constructor Standings
-                    </TabsTrigger>
-                    <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
-                    {TABS.includes('career') && (
-                      <TabsTrigger value="career">
-                          <BarChart className="mr-2" />
-                          Career Stats
-                      </TabsTrigger>
-                    )}
-                  </TabsList>
-                </div>
-                <TabsContent value="drivers">
-                  <DriverStandingsTable
-                    standings={seasonResult.driverStandings}
-                    teams={teams}
-                    onDriverTeamChange={handleDriverTeamChange}
-                    onStandingsChange={handleStandingsChange}
-                  />
-                </TabsContent>
-                <TabsContent value="constructors">
-                  <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
-                </TabsContent>
-                <TabsContent value="recaps">
-                  <RaceRecaps results={seasonResult.raceResults} />
-                </TabsContent>
-                {TABS.includes('career') && (
-                    <TabsContent value="career">
-                        <CareerStatsTable stats={careerStats} />
-                    </TabsContent>
-                )}
-              </Tabs>
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Wrench /> Next Season Setup
-                    </CardTitle>
-                    <CardDescription>
-                      Choose the impact of regulation changes for the upcoming season.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <Select
-                      value={selectedRegulation}
-                      onValueChange={setSelectedRegulation}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Regulation Change" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {regulationChanges.map((r) => (
-                          <SelectItem key={r.value} value={r.value}>
-                            {r.label} Regulations
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex gap-2 w-full">
-                      <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
-                        {isProcessing ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                          <Repeat className="mr-2 h-4 w-4" />
-                        )}
-                        Start Next Season
-                      </Button>
-                      <Button
-                        onClick={handleResetToDefault}
-                        variant="outline"
-                        className="w-full"
-                      >
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Reset
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-                 <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Shuffle /> Off-Season Activity
-                    </CardTitle>
-                     <CardDescription>
-                      Driver retirements and transfers based on last season's results.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {isProcessing ? (
-                      <div className="flex items-center justify-center h-24">
-                         <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
-                      </div>
-                    ) : offSeasonActivity.length > 0 ? (
-                      <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
-                        {offSeasonActivity.map((activity, i) => (
-                          <li key={i} className="flex items-center gap-2">
-                             {activityIcons[activity.type] ?? activityIcons.transfer}
-                             <p>{activity.message}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-        )
+    const TABS = ['drivers', 'constructors', 'recaps'];
+    if (careerStats.length > 0) {
+        TABS.push('career');
     }
-    return null;
+    
+    const activityIcons = {
+        transfer: <ArrowRight size={14} className="text-primary"/>,
+        retirement: <TrendingDown size={14} className="text-destructive" />,
+        promotion: <ArrowUp size={14} className="text-green-400" />,
+        contract: <FileText size={14} className="text-rose-400" />,
+    }
+
+    return (
+         <div className="space-y-6 animate-in fade-in duration-500">
+          <Tabs defaultValue="drivers" className="w-full">
+            <div className="flex justify-center mb-4">
+               <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
+                <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
+                <TabsTrigger value="constructors">
+                  Constructor Standings
+                </TabsTrigger>
+                <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                {TABS.includes('career') && (
+                  <TabsTrigger value="career">
+                      <BarChart className="mr-2" />
+                      Career Stats
+                  </TabsTrigger>
+                )}
+              </TabsList>
+            </div>
+            <TabsContent value="drivers">
+              <DriverStandingsTable
+                standings={seasonResult.driverStandings}
+                teams={teams}
+                onDriverTeamChange={handleDriverTeamChange}
+                onStandingsChange={handleStandingsChange}
+              />
+            </TabsContent>
+            <TabsContent value="constructors">
+              <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
+            </TabsContent>
+            <TabsContent value="recaps">
+              <RaceRecaps results={seasonResult.raceResults} />
+            </TabsContent>
+            {TABS.includes('career') && (
+                <TabsContent value="career">
+                    <CareerStatsTable stats={careerStats} />
+                </TabsContent>
+            )}
+          </Tabs>
+          <div className="grid md:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wrench /> Next Season Setup
+                </CardTitle>
+                <CardDescription>
+                  Choose the impact of regulation changes for the upcoming season.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Select
+                  value={selectedRegulation}
+                  onValueChange={setSelectedRegulation}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Regulation Change" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {regulationChanges.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>
+                        {r.label} Regulations
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="flex gap-2 w-full">
+                  <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
+                    {isProcessing ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Repeat className="mr-2 h-4 w-4" />
+                    )}
+                    Start Next Season
+                  </Button>
+                  <Button
+                    onClick={handleResetToDefault}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Reset
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shuffle /> Off-Season Activity
+                </CardTitle>
+                 <CardDescription>
+                  Driver retirements and transfers based on last season's results.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isProcessing ? (
+                  <div className="flex items-center justify-center h-24">
+                     <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
+                  </div>
+                ) : offSeasonActivity.length > 0 ? (
+                  <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
+                    {offSeasonActivity.map((activity, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                         {activityIcons[activity.type] ?? activityIcons.transfer}
+                         <p>{activity.message}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+    )
   }
 
   return (
@@ -538,6 +546,8 @@ export function ApexSimulatorClient({
             onAffiliationEnabledChange={setIsAffiliationEnabled}
             isEngineSupplierEnabled={isEngineSupplierEnabled}
             onEngineSupplierEnabledChange={setIsEngineSupplierEnabled}
+            isContractsEnabled={isContractsEnabled}
+            onContractsEnabledChange={setIsContractsEnabled}
           />
         </div>
       </header>

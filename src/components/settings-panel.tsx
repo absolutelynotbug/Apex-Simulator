@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2, Zap } from 'lucide-react';
+import { Settings, Trophy, Link2, Zap, FileText } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 
@@ -20,6 +20,8 @@ interface SettingsPanelProps {
     onAffiliationEnabledChange: (enabled: boolean) => void;
     isEngineSupplierEnabled: boolean;
     onEngineSupplierEnabledChange: (enabled: boolean) => void;
+    isContractsEnabled: boolean;
+    onContractsEnabledChange: (enabled: boolean) => void;
 }
 
 export function SettingsPanel({
@@ -29,6 +31,8 @@ export function SettingsPanel({
   onAffiliationEnabledChange,
   isEngineSupplierEnabled,
   onEngineSupplierEnabledChange,
+  isContractsEnabled,
+  onContractsEnabledChange
 }: SettingsPanelProps) {
   return (
     <Sheet>
@@ -46,6 +50,22 @@ export function SettingsPanel({
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-4 py-4">
+           <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="contracts-system" className='flex items-center gap-2'>
+                    <FileText size={16} className='text-rose-400' />
+                    Contracts System
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Enable multi-season contracts for drivers & engines.
+                </p>
+            </div>
+            <Switch
+              id="contracts-system"
+              checked={isContractsEnabled}
+              onCheckedChange={onContractsEnabledChange}
+            />
+          </div>
           <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
             <div className='space-y-0.5'>
                 <Label htmlFor="prestige-system" className='flex items-center gap-2'>
