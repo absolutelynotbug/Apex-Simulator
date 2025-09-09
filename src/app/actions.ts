@@ -64,6 +64,9 @@ export async function calculateTransfersAndRetirements(
      if (t.isPromotion) {
         message = `PROMOTION: ${t.driverName} moves from junior team ${t.fromTeam?.name} to senior team ${t.toTeam?.name}!`;
      }
+     if (t.replacementFor) {
+        message = `${t.toTeam?.name} replaces ${t.replacementFor} with ${t.driverName}.`;
+     }
      return {
         type: t.isPromotion ? 'promotion' : 'transfer',
         driverName: t.driverName,
