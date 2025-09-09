@@ -7,7 +7,7 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
-import { UserPlus, Users, FileUp } from 'lucide-react';
+import { UserPlus, Users, FileUp, FileText } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useState, useEffect, useRef } from 'react';
 import {
@@ -29,6 +29,7 @@ interface DriverEditorProps {
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
   onAddDriver: (name: string, age: number, rating: number) => void;
   onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => void;
+  isContractsEnabled: boolean;
 }
 
 export function DriverEditor({ 
@@ -37,7 +38,8 @@ export function DriverEditor({
     onDriverRatingChange, 
     onDriverTeamChange, 
     onAddDriver, 
-    onBulkAddDrivers 
+    onBulkAddDrivers,
+    isContractsEnabled
 }: DriverEditorProps) {
     const [newDriverName, setNewDriverName] = useState('');
     const [newDriverAge, setNewDriverAge] = useState(20);
@@ -148,9 +150,18 @@ export function DriverEditor({
                 </CardHeader>
                 <CardContent className="flex-grow flex flex-col justify-end">
                 <div className="space-y-3">
+                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                        <span>Age: {driver.age}</span>
+                        {isContractsEnabled && driver.teamId && (
+                           <span className='flex items-center gap-1'>
+                                <FileText size={12} className='text-rose-400' />
+                                Contract: {driver.seasonsRemaining} yr(s)
+                           </span>
+                        )}
+                    </div>
+                    <Separator/>
                     <div className="flex justify-between items-center">
                       <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {localRating.toFixed(1)}</Label>
-                      <Label htmlFor={`driver-${driver.id}-age`} className='text-muted-foreground'>Age: {driver.age}</Label>
                     </div>
                     <Slider
                     id={`driver-${driver.id}-rating`}

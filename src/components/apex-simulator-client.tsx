@@ -399,42 +399,42 @@ export function ApexSimulatorClient({
 
     return (
          <div className="space-y-6 animate-in fade-in duration-500">
-          <Tabs defaultValue="drivers" className="w-full">
-            <div className="flex justify-center mb-4">
-               <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
-                <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
-                <TabsTrigger value="constructors">
-                  Constructor Standings
-                </TabsTrigger>
-                <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
-                {TABS.includes('career') && (
-                  <TabsTrigger value="career">
-                      <BarChart className="mr-2" />
-                      Career Stats
-                  </TabsTrigger>
-                )}
-              </TabsList>
-            </div>
-            <TabsContent value="drivers">
-              <DriverStandingsTable
-                standings={seasonResult.driverStandings}
-                teams={teams}
-                onDriverTeamChange={handleDriverTeamChange}
-                onStandingsChange={handleStandingsChange}
-              />
-            </TabsContent>
-            <TabsContent value="constructors">
-              <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
-            </TabsContent>
-            <TabsContent value="recaps">
-              <RaceRecaps results={seasonResult.raceResults} />
-            </TabsContent>
-            {TABS.includes('career') && (
-                <TabsContent value="career">
-                    <CareerStatsTable stats={careerStats} />
+            <Tabs defaultValue="drivers" className="w-full">
+                <div className="flex justify-center mb-4">
+                    <TabsList className="grid w-full max-w-lg" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
+                        <TabsTrigger value="drivers">Driver Standings</TabsTrigger>
+                        <TabsTrigger value="constructors">
+                        Constructor Standings
+                        </TabsTrigger>
+                        <TabsTrigger value="recaps">Race Recaps</TabsTrigger>
+                        {TABS.includes('career') && (
+                        <TabsTrigger value="career">
+                            <BarChart className="mr-2" />
+                            Career Stats
+                        </TabsTrigger>
+                        )}
+                    </TabsList>
+                </div>
+                <TabsContent value="drivers">
+                <DriverStandingsTable
+                    standings={seasonResult.driverStandings}
+                    teams={teams}
+                    onDriverTeamChange={handleDriverTeamChange}
+                    onStandingsChange={handleStandingsChange}
+                />
                 </TabsContent>
-            )}
-          </Tabs>
+                <TabsContent value="constructors">
+                <ConstructorStandingsTable standings={seasonResult.constructorStandings} />
+                </TabsContent>
+                <TabsContent value="recaps">
+                <RaceRecaps results={seasonResult.raceResults} />
+                </TabsContent>
+                {TABS.includes('career') && (
+                    <TabsContent value="career">
+                        <CareerStatsTable stats={careerStats} />
+                    </TabsContent>
+                )}
+            </Tabs>
           <div className="grid md:grid-cols-2 gap-4">
             <Card>
               <CardHeader>
@@ -617,6 +617,7 @@ export function ApexSimulatorClient({
                       onDriverTeamChange={handleDriverTeamChange}
                       onAddDriver={handleAddDriver}
                       onBulkAddDrivers={handleBulkAddDrivers}
+                      isContractsEnabled={isContractsEnabled}
                     />
                   </TabsContent>
                    <TabsContent value="engines" className="mt-6">
