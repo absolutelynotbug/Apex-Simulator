@@ -50,7 +50,7 @@ export async function calculateTransfersAndRetirements(
   }));
 
   // 2. Handle transfers with the remaining drivers
-  const { updatedDrivers, transfers } = await handleDriverTransfers(
+  const { updatedDrivers, transfers, contractActivities } = await handleDriverTransfers(
     seasonResult,
     agedDrivers,
     currentTeams,
@@ -73,7 +73,7 @@ export async function calculateTransfersAndRetirements(
 
   return {
     driversForNextSeason: updatedDrivers,
-    offSeasonActivity: [...retirementActivities, ...transferActivities],
+    offSeasonActivity: [...retirementActivities, ...transferActivities, ...contractActivities],
   };
 }
 

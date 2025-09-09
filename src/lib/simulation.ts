@@ -340,6 +340,7 @@ export async function handleDriverTransfers(
              // Contract not renewed, driver becomes a free agent
              const driverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
              if (driverIndex !== -1) {
+                recordTransfer(transfers, driver.id, driver.teamId, null, currentDrivers, teams);
                 updatedDrivers[driverIndex].teamId = null;
              }
          }
@@ -392,6 +393,11 @@ export async function handleDriverTransfers(
                         const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
                         updatedDrivers[newHireIndexInAll].seasonsRemaining = newDuration;
                         updatedDrivers[newHireIndexInAll].contractDuration = newDuration;
+                        contractActivities.push({
+                            type: 'transfer',
+                            driverName: newHire.name,
+                            message: `${newHire.name} signs a ${newDuration}-year contract with ${team.name}.`
+                        });
                     }
                 }
             }

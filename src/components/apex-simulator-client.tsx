@@ -487,7 +487,7 @@ export function ApexSimulatorClient({
                   <Shuffle /> Off-Season Activity
                 </CardTitle>
                  <CardDescription>
-                  Driver retirements and transfers based on last season's results.
+                  Driver retirements, contract renewals, and transfers based on last season's results.
                 </CardDescription>
               </CardHeader>
               <CardContent>
