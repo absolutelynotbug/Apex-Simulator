@@ -64,7 +64,7 @@ export const presets: Preset[] = [
         { id: 505, name: 'Williams', color: '#37BEDD', performanceRating: 7.5, prestige: 7.5, seniorTeamId: 502, engineSupplierId: 3, engineContractRemaining: 3 },
         { id: 506, name: 'Sauber', color: '#52E252', performanceRating: 6.5, prestige: 6.5, seniorTeamId: 503, engineSupplierId: 2, engineContractRemaining: 2 },
         { id: 507, name: 'Haas', color: '#B6BABD', performanceRating: 6.4, prestige: 6.0, seniorTeamId: 503, engineSupplierId: 2, engineContractRemaining: 2 },
-        { id: 508, name: 'Aston Martin', color: '#358C75', performanceRating: 6.5, prestige: 6.5, engineSupplierId: 3, engineContractRemaining: 2 },
+        { id: 508, name: 'Aston Martin', color: '#358C75', performanceRating: 6.9, prestige: 6.5, engineSupplierId: 3, engineContractRemaining: 2 },
         { id: 509, name: 'Alpine', color: '#2293D1', performanceRating: 6.5, prestige: 5.0, engineSupplierId: 4, engineContractRemaining: 4 },
         { id: 510, name: 'Racing Bulls', color: '#6692FF', performanceRating: 6.7, prestige: 6.3, seniorTeamId: 504, engineSupplierId: 1, engineContractRemaining: 3 },
     ],
