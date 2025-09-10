@@ -7,6 +7,20 @@ const ENGINE_SUPPLIERS_2024: EngineSupplier[] = [
     { id: 4, name: 'Renault', rating: 6.0, isWorksTeam: true },
 ]
 
+const ENGINE_SUPPLIERS_2000: EngineSupplier[] = [
+    { id: 101, name: 'Ferrari', rating: 9.8, isWorksTeam: true },
+    { id: 102, name: 'Mercedes', rating: 9.6 },
+    { id: 103, name: 'BMW', rating: 8.5 },
+    { id: 104, name: 'Mugen-Honda', rating: 8.2 },
+    { id: 105, name: 'Honda', rating: 7.8, isWorksTeam: true },
+    { id: 106, name: 'Playlife', rating: 7.2 }, // Renault based
+    { id: 107, name: 'Peugeot', rating: 6.5 },
+    { id: 108, name: 'Cosworth', rating: 6.2 },
+    { id: 109, name: 'Supertec', rating: 5.8 }, // Renault based
+    { id: 110, name: 'Fondmetal', rating: 4.0 }, // Ford based
+]
+
+
 export const presets: Preset[] = [
     {
     name: 'Current Season', // Considered 2024
@@ -60,7 +74,7 @@ export const presets: Preset[] = [
         { id: 501, name: 'McLaren', color: '#F58020', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 3, engineContractRemaining: 3 },
         { id: 502, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.0, prestige: 9.0, engineSupplierId: 3, engineContractRemaining: 4 },
         { id: 503, name: 'Ferrari', color: '#F91536', performanceRating: 8.5, prestige: 8.5, engineSupplierId: 2, engineContractRemaining: 4 },
-        { id: 504, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 8.5, prestige: 8.5, engineSupplierId: 1, engineContractRemaining: 3 },
+        { id: 504, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 6.7, prestige: 8.5, engineSupplierId: 1, engineContractRemaining: 3 },
         { id: 505, name: 'Williams', color: '#37BEDD', performanceRating: 7.5, prestige: 7.5, seniorTeamId: 502, engineSupplierId: 3, engineContractRemaining: 3 },
         { id: 506, name: 'Sauber', color: '#52E252', performanceRating: 6.5, prestige: 6.5, seniorTeamId: 503, engineSupplierId: 2, engineContractRemaining: 2 },
         { id: 507, name: 'Haas', color: '#B6BABD', performanceRating: 6.4, prestige: 6.0, seniorTeamId: 503, engineSupplierId: 2, engineContractRemaining: 2 },
@@ -262,17 +276,17 @@ export const presets: Preset[] = [
   {
     name: '2000 Season',
     teams: [
-        { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 2, engineContractRemaining: 4 },
-        { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 3, engineContractRemaining: 4 },
-        { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 3, engineContractRemaining: 2 }, // BMW -> Mercedes
-        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 4, engineContractRemaining: 4 }, // Playlife -> Renault
-        { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 1, engineContractRemaining: 2 }, // Mugen-Honda -> Honda
-        { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 1, engineContractRemaining: 3 }, // Honda -> Honda
-        { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 4, engineContractRemaining: 1 }, // Supertec -> Renault
-        { id: 708, name: 'Sauber', color: '#00008B', performanceRating: 5.5, prestige: 5.8, seniorTeamId: 701, engineSupplierId: 2, engineContractRemaining: 2 }, // Petronas -> Ferrari
-        { id: 709, name: 'Jaguar', color: '#004225', performanceRating: 5.0, prestige: 6.0, engineSupplierId: 3, engineContractRemaining: 1 }, // Cosworth -> Mercedes
-        { id: 710, name: 'Minardi', color: '#FFFF00', performanceRating: 3.0, prestige: 3.0, seniorTeamId: 704, engineSupplierId: 3, engineContractRemaining: 1 }, // Fondmetal -> Mercedes
-        { id: 711, name: 'Prost', color: '#0000FF', performanceRating: 3.5, prestige: 4.0, engineSupplierId: 2, engineContractRemaining: 1 }, // Peugeot -> Ferrari
+        { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 101, engineContractRemaining: 4 },
+        { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 102, engineContractRemaining: 4 },
+        { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 103, engineContractRemaining: 2 },
+        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 106, engineContractRemaining: 4 },
+        { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 104, engineContractRemaining: 2 },
+        { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 105, engineContractRemaining: 3 },
+        { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 109, engineContractRemaining: 1 },
+        { id: 708, name: 'Sauber', color: '#00008B', performanceRating: 5.5, prestige: 5.8, seniorTeamId: 701, engineSupplierId: 101, engineContractRemaining: 2 },
+        { id: 709, name: 'Jaguar', color: '#004225', performanceRating: 5.0, prestige: 6.0, engineSupplierId: 108, engineContractRemaining: 1 },
+        { id: 710, name: 'Minardi', color: '#FFFF00', performanceRating: 3.0, prestige: 3.0, seniorTeamId: 704, engineSupplierId: 110, engineContractRemaining: 1 },
+        { id: 711, name: 'Prost', color: '#0000FF', performanceRating: 3.5, prestige: 4.0, engineSupplierId: 107, engineContractRemaining: 1 },
     ],
     drivers: [
         { id: 701, name: 'Michael Schumacher', teamId: 701, rating: 9.9, age: 31, contractDuration: 3, seasonsRemaining: 3 },
@@ -298,6 +312,6 @@ export const presets: Preset[] = [
         { id: 721, name: 'Jean Alesi', teamId: 711, rating: 7.7, age: 36, contractDuration: 1, seasonsRemaining: 1 },
         { id: 722, name: 'Nick Heidfeld', teamId: 711, rating: 7.3, age: 23, contractDuration: 1, seasonsRemaining: 1 },
     ],
-    engineSuppliers: ENGINE_SUPPLIERS_2024,
+    engineSuppliers: ENGINE_SUPPLIERS_2000,
   },
 ];
