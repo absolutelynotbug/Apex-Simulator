@@ -44,6 +44,20 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
      );
      onStandingsChange(newStandings, field === 'points');
   }
+  
+  const EditableCell = ({ value, onCommit, className }: { value: number, onCommit: (newValue: string) => void, className?: string }) => {
+    return (
+        <Input
+            type="number"
+            defaultValue={value}
+            onBlur={(e) => onCommit(e.target.value)}
+            className={cn(
+                "w-20 h-auto p-0 border-none bg-transparent text-base text-center focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
+                className
+            )}
+        />
+    )
+  }
 
   return (
     <Card>
@@ -110,35 +124,28 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
                     </DropdownMenu>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Input
-                        type="number"
-                        defaultValue={s.wins}
-                        onBlur={(e) => handleStatChange(s.driverId, 'wins', e.target.value)}
-                        className="w-16 h-8 text-center mx-auto"
+                    <EditableCell 
+                        value={s.wins}
+                        onCommit={(value) => handleStatChange(s.driverId, 'wins', value)}
                     />
                   </TableCell>
                   <TableCell className="text-center">
-                     <Input
-                        type="number"
-                        defaultValue={s.podiums}
-                        onBlur={(e) => handleStatChange(s.driverId, 'podiums', e.target.value)}
-                        className="w-16 h-8 text-center mx-auto"
+                    <EditableCell 
+                        value={s.podiums}
+                        onCommit={(value) => handleStatChange(s.driverId, 'podiums', value)}
                     />
                   </TableCell>
                   <TableCell className="text-center">
-                     <Input
-                        type="number"
-                        defaultValue={s.dnfs}
-                        onBlur={(e) => handleStatChange(s.driverId, 'dnfs', e.target.value)}
-                        className="w-16 h-8 text-center mx-auto"
+                    <EditableCell 
+                        value={s.dnfs}
+                        onCommit={(value) => handleStatChange(s.driverId, 'dnfs', value)}
                     />
                   </TableCell>
                   <TableCell className="text-right font-bold text-lg">
-                     <Input
-                        type="number"
-                        defaultValue={s.points}
-                        onBlur={(e) => handleStatChange(s.driverId, 'points', e.target.value)}
-                        className="w-20 h-8 text-right font-bold"
+                    <EditableCell 
+                        value={s.points}
+                        onCommit={(value) => handleStatChange(s.driverId, 'points', value)}
+                        className="text-right font-bold text-lg"
                     />
                   </TableCell>
                 </TableRow>
