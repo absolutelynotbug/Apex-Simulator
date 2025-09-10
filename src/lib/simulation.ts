@@ -245,6 +245,7 @@ export async function handleDriverTransfers(
   transfers: DriverTransfer[];
   contractActivities: OffSeasonActivity[];
 }> {
+  const preTransferDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   let updatedDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   const transfers: DriverTransfer[] = [];
   const contractActivities: OffSeasonActivity[] = [];
@@ -268,8 +269,8 @@ export async function handleDriverTransfers(
     
     if (team1Id === team2Id || !team1Id || !team2Id) return false;
 
-    recordTransfer(transfers, driver1Id, team1Id, team2Id, currentDrivers, teams, isPromotion);
-    recordTransfer(transfers, driver2Id, team2Id, team1Id, currentDrivers, teams);
+    recordTransfer(transfers, driver1Id, team1Id, team2Id, preTransferDrivers, teams, isPromotion);
+    recordTransfer(transfers, driver2Id, team2Id, team1Id, preTransferDrivers, teams);
 
     updatedDrivers[driver1Index].teamId = team2Id;
     updatedDrivers[driver2Index].teamId = team1Id;
@@ -353,15 +354,11 @@ export async function handleDriverTransfers(
                  updatedDrivers[replacementIndex].seasonsRemaining = newDuration;
                  updatedDrivers[replacementIndex].contractDuration = newDuration;
 
-                 contractActivities.push({
-                     type: 'transfer',
-                     driverName: replacement.name,
-                     message: `${team.name} signs ${replacement.name} to a ${newDuration}-year contract, replacing ${driver.name}.`
-                 });
+                 recordTransfer(transfers, replacement.id, null, team.id, preTransferDrivers, teams, false, driver.name);
 
              } else {
                  // No free agents available, so old driver becomes a free agent and seat is empty
-                 recordTransfer(transfers, driver.id, driver.teamId, null, currentDrivers, teams);
+                 recordTransfer(transfers, driver.id, driver.teamId, null, preTransferDrivers, teams);
                  updatedDrivers[driverIndex].teamId = null;
              }
          }
@@ -407,7 +404,8 @@ export async function handleDriverTransfers(
                 freeAgents.splice(newHireIndexInFa, 1); // Remove from available free agents
                 const newHireIndexInAll = updatedDrivers.findIndex(d => d.id === newHire!.id);
                 if(newHireIndexInAll !== -1) {
-                    recordTransfer(transfers, newHire.id, null, team.id, currentDrivers, teams);
+                    const originalTeamId = preTransferDrivers.find(d => d.id === newHire!.id)?.teamId ?? null;
+                    recordTransfer(transfers, newHire.id, originalTeamId, team.id, preTransferDrivers, teams);
                     updatedDrivers[newHireIndexInAll].teamId = team.id;
                     if(isContractsEnabled) {
                         const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
@@ -532,7 +530,7 @@ export async function handleRatingChanges(
         const newDuration = Math.floor(Math.random() * 3) + 2; // 2-4 years
         
         // Works teams always renew with themselves
-        if (currentEngine.isWorksTeam && team.name === currentEngine.name) {
+        if (currentEngine.isWorksTeam && currentEngine.name.includes(team.name)) {
             updatedTeams[teamIndex].engineContractRemaining = newDuration;
             engineActivities.push({
                 type: 'engine',
