@@ -10,12 +10,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from './ui/button';
 import { ChevronDown, ArrowUpDown } from 'lucide-react';
+import { Input } from './ui/input';
 
 interface DriverStandingsTableProps {
   standings: DriverStanding[];
   teams: Team[];
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
-  onStandingsChange: (newStandings: DriverStanding[]) => void;
+  onStandingsChange: (newStandings: DriverStanding[], reSort?: boolean) => void;
 }
 
 export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onStandingsChange }: DriverStandingsTableProps) {
@@ -33,6 +34,16 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
     const finalStandings = newStandings.map((s, i) => ({ ...s, position: i + 1 }));
     onStandingsChange(finalStandings);
   };
+  
+  const handleStatChange = (driverId: number, field: keyof DriverStanding, value: string) => {
+     const numValue = parseInt(value, 10);
+     if (isNaN(numValue)) return;
+     
+     const newStandings = standings.map(s => 
+        s.driverId === driverId ? { ...s, [field]: numValue } : s
+     );
+     onStandingsChange(newStandings, field === 'points');
+  }
 
   return (
     <Card>
@@ -98,10 +109,38 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
-                  <TableCell className="text-center">{s.wins}</TableCell>
-                  <TableCell className="text-center">{s.podiums}</TableCell>
-                  <TableCell className="text-center">{s.dnfs}</TableCell>
-                  <TableCell className="text-right font-bold text-lg">{s.points}</TableCell>
+                  <TableCell className="text-center">
+                    <Input
+                        type="number"
+                        defaultValue={s.wins}
+                        onBlur={(e) => handleStatChange(s.driverId, 'wins', e.target.value)}
+                        className="w-16 h-8 text-center mx-auto"
+                    />
+                  </TableCell>
+                  <TableCell className="text-center">
+                     <Input
+                        type="number"
+                        defaultValue={s.podiums}
+                        onBlur={(e) => handleStatChange(s.driverId, 'podiums', e.target.value)}
+                        className="w-16 h-8 text-center mx-auto"
+                    />
+                  </TableCell>
+                  <TableCell className="text-center">
+                     <Input
+                        type="number"
+                        defaultValue={s.dnfs}
+                        onBlur={(e) => handleStatChange(s.driverId, 'dnfs', e.target.value)}
+                        className="w-16 h-8 text-center mx-auto"
+                    />
+                  </TableCell>
+                  <TableCell className="text-right font-bold text-lg">
+                     <Input
+                        type="number"
+                        defaultValue={s.points}
+                        onBlur={(e) => handleStatChange(s.driverId, 'points', e.target.value)}
+                        className="w-20 h-8 text-right font-bold"
+                    />
+                  </TableCell>
                 </TableRow>
               );
             })}

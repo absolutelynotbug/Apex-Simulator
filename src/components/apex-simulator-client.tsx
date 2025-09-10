@@ -187,9 +187,16 @@ export function ApexSimulatorClient({
     });
   };
   
-  const handleStandingsChange = (newStandings: DriverStanding[]) => {
+  const handleStandingsChange = (newStandings: DriverStanding[], reSort: boolean = false) => {
     if (seasonResult) {
-      setSeasonResult({ ...seasonResult, driverStandings: newStandings });
+      if (reSort) {
+        const sortedStandings = [...newStandings]
+          .sort((a,b) => b.points - a.points)
+          .map((s, i) => ({ ...s, position: i + 1 }));
+        setSeasonResult({ ...seasonResult, driverStandings: sortedStandings });
+      } else {
+         setSeasonResult({ ...seasonResult, driverStandings: newStandings });
+      }
     }
   };
 
