@@ -354,7 +354,11 @@ export async function handleDriverTransfers(
                  updatedDrivers[replacementIndex].seasonsRemaining = newDuration;
                  updatedDrivers[replacementIndex].contractDuration = newDuration;
 
-                 recordTransfer(transfers, replacement.id, null, team.id, preTransferDrivers, teams, false, driver.name);
+                 contractActivities.push({
+                     type: 'transfer',
+                     driverName: replacement.name,
+                     message: `${team.name} signs ${replacement.name} to a ${newDuration}-year contract, replacing ${driver.name}.`
+                 });
 
              } else {
                  // No free agents available, so old driver becomes a free agent and seat is empty
@@ -530,10 +534,12 @@ export async function handleRatingChanges(
         const newDuration = Math.floor(Math.random() * 3) + 2; // 2-4 years
         
         // Works teams always renew with themselves
-        if (currentEngine.isWorksTeam && currentEngine.name.includes(team.name)) {
+        const isWorksTeam = currentEngine.isWorksTeam && team.name.includes(currentEngine.name.split(' ')[0]);
+        if (isWorksTeam) {
             updatedTeams[teamIndex].engineContractRemaining = newDuration;
             engineActivities.push({
                 type: 'engine',
+                driverName: team.name, // Using driverName to pass team name
                 message: `${team.name} has renewed its Power Unit partnership for another ${newDuration} years.`
             });
             continue;
@@ -548,6 +554,7 @@ export async function handleRatingChanges(
                 updatedTeams[teamIndex].engineContractRemaining = newDuration;
                 engineActivities.push({
                     type: 'engine',
+                    driverName: team.name,
                     message: `${team.name} signs a new ${newDuration}-year Power Unit deal with ${newEngine.name}.`
                 });
                 continue;
@@ -558,6 +565,7 @@ export async function handleRatingChanges(
         updatedTeams[teamIndex].engineContractRemaining = newDuration;
         engineActivities.push({
             type: 'engine',
+            driverName: team.name,
             message: `${team.name} has renewed its Power Unit partnership with ${currentEngine.name} for another ${newDuration} years.`
         });
     }
