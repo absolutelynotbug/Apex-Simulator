@@ -11,6 +11,7 @@ import {
 import { Button } from './ui/button';
 import { ChevronDown, ArrowUpDown } from 'lucide-react';
 import { Input } from './ui/input';
+import { cn } from '@/lib/utils';
 
 interface DriverStandingsTableProps {
   standings: DriverStanding[];
