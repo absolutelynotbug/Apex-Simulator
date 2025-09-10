@@ -264,15 +264,15 @@ export const presets: Preset[] = [
     teams: [
         { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 2, engineContractRemaining: 4 },
         { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 3, engineContractRemaining: 4 },
-        { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 3, engineContractRemaining: 2 }, // BMW
-        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 4, engineContractRemaining: 4 }, // Playlife (Renault)
-        { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 1, engineContractRemaining: 2 }, // Mugen-Honda
-        { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 1, engineContractRemaining: 3 }, // Honda
-        { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 4, engineContractRemaining: 1 }, // Supertec (Renault)
-        { id: 708, name: 'Sauber', color: '#00008B', performanceRating: 5.5, prestige: 5.8, seniorTeamId: 701, engineSupplierId: 2, engineContractRemaining: 2 }, // Petronas (Ferrari)
-        { id: 709, name: 'Jaguar', color: '#004225', performanceRating: 5.0, prestige: 6.0, engineSupplierId: 3, engineContractRemaining: 1 }, // Cosworth (Ford/Merc)
-        { id: 710, name: 'Minardi', color: '#FFFF00', performanceRating: 3.0, prestige: 3.0, seniorTeamId: 704, engineSupplierId: 3, engineContractRemaining: 1 }, // Fondmetal (Ford/Merc)
-        { id: 711, name: 'Prost', color: '#0000FF', performanceRating: 3.5, prestige: 4.0, engineSupplierId: 2, engineContractRemaining: 1 }, // Peugeot (Ferrari-ish link)
+        { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 3, engineContractRemaining: 2 }, // BMW -> Mercedes
+        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 4, engineContractRemaining: 4 }, // Playlife -> Renault
+        { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 1, engineContractRemaining: 2 }, // Mugen-Honda -> Honda
+        { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 1, engineContractRemaining: 3 }, // Honda -> Honda
+        { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 4, engineContractRemaining: 1 }, // Supertec -> Renault
+        { id: 708, name: 'Sauber', color: '#00008B', performanceRating: 5.5, prestige: 5.8, seniorTeamId: 701, engineSupplierId: 2, engineContractRemaining: 2 }, // Petronas -> Ferrari
+        { id: 709, name: 'Jaguar', color: '#004225', performanceRating: 5.0, prestige: 6.0, engineSupplierId: 3, engineContractRemaining: 1 }, // Cosworth -> Mercedes
+        { id: 710, name: 'Minardi', color: '#FFFF00', performanceRating: 3.0, prestige: 3.0, seniorTeamId: 704, engineSupplierId: 3, engineContractRemaining: 1 }, // Fondmetal -> Mercedes
+        { id: 711, name: 'Prost', color: '#0000FF', performanceRating: 3.5, prestige: 4.0, engineSupplierId: 2, engineContractRemaining: 1 }, // Peugeot -> Ferrari
     ],
     drivers: [
         { id: 701, name: 'Michael Schumacher', teamId: 701, rating: 9.9, age: 31, contractDuration: 3, seasonsRemaining: 3 },
@@ -294,7 +294,7 @@ export const presets: Preset[] = [
         { id: 717, name: 'Eddie Irvine', teamId: 709, rating: 7.9, age: 34, contractDuration: 1, seasonsRemaining: 1 },
         { id: 718, name: 'Johnny Herbert', teamId: 709, rating: 7.0, age: 36, contractDuration: 1, seasonsRemaining: 1 },
         { id: 719, name: 'Marc Gené', teamId: 710, rating: 6.2, age: 26, contractDuration: 1, seasonsRemaining: 1 },
-        { id: 720, name: 'Gastón Mazzacane', teamId: 710, rating: 5.5, age: 25, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 20, name: 'Gastón Mazzacane', teamId: 710, rating: 5.5, age: 25, contractDuration: 1, seasonsRemaining: 1 },
         { id: 721, name: 'Jean Alesi', teamId: 711, rating: 7.7, age: 36, contractDuration: 1, seasonsRemaining: 1 },
         { id: 722, name: 'Nick Heidfeld', teamId: 711, rating: 7.3, age: 23, contractDuration: 1, seasonsRemaining: 1 },
     ],
