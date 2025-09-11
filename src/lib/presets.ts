@@ -5,7 +5,13 @@ const ENGINE_SUPPLIERS_2024: EngineSupplier[] = [
     { id: 2, name: 'Ferrari', rating: 8.8, isWorksTeam: true },
     { id: 3, name: 'Mercedes', rating: 8.5, isWorksTeam: true },
     { id: 4, name: 'Renault', rating: 6.0, isWorksTeam: true },
-    { id: 5, name: 'Honda', rating: 5.5, isWorksTeam: true },
+]
+
+const ENGINE_SUPPLIERS_2015: EngineSupplier[] = [
+    { id: 201, name: 'Mercedes', rating: 9.8, isWorksTeam: true },
+    { id: 202, name: 'Ferrari', rating: 9.0, isWorksTeam: true },
+    { id: 203, name: 'Renault', rating: 7.5 },
+    { id: 204, name: 'Honda', rating: 4.0, isWorksTeam: true },
 ]
 
 const ENGINE_SUPPLIERS_2000: EngineSupplier[] = [
@@ -277,16 +283,16 @@ export const presets: Preset[] = [
    {
     name: '2015 Season',
     teams: [
-        { id: 801, name: 'Mercedes', color: '#00D2BE', performanceRating: 9.8, prestige: 9.5, engineSupplierId: 3, engineContractRemaining: 4 },
-        { id: 802, name: 'Ferrari', color: '#DC0000', performanceRating: 9.0, prestige: 9.2, engineSupplierId: 2, engineContractRemaining: 4 },
-        { id: 803, name: 'Williams', color: '#FFFFFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 3, engineContractRemaining: 3 },
-        { id: 804, name: 'Red Bull Racing', color: '#1E41FF', performanceRating: 7.5, prestige: 9.0, engineSupplierId: 4, engineContractRemaining: 3 },
-        { id: 805, name: 'Force India', color: '#FF5F0F', performanceRating: 7.0, prestige: 6.5, engineSupplierId: 3, engineContractRemaining: 2 },
-        { id: 806, name: 'Lotus', color: '#FFB800', performanceRating: 6.8, prestige: 7.0, engineSupplierId: 3, engineContractRemaining: 1 },
-        { id: 807, name: 'Toro Rosso', color: '#0000FF', performanceRating: 6.5, prestige: 5.5, seniorTeamId: 804, engineSupplierId: 4, engineContractRemaining: 3 },
-        { id: 808, name: 'Sauber', color: '#006EFF', performanceRating: 6.0, prestige: 6.0, seniorTeamId: 802, engineSupplierId: 2, engineContractRemaining: 2 },
-        { id: 809, name: 'McLaren', color: '#FF8700', performanceRating: 4.0, prestige: 8.0, engineSupplierId: 5, engineContractRemaining: 2 },
-        { id: 810, name: 'Manor Marussia', color: '#FF0000', performanceRating: 2.0, prestige: 2.0, engineSupplierId: 2, engineContractRemaining: 1 },
+        { id: 801, name: 'Mercedes', color: '#00D2BE', performanceRating: 9.8, prestige: 9.5, engineSupplierId: 201, engineContractRemaining: 4 },
+        { id: 802, name: 'Ferrari', color: '#DC0000', performanceRating: 9.0, prestige: 9.2, engineSupplierId: 202, engineContractRemaining: 4 },
+        { id: 803, name: 'Williams', color: '#FFFFFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 201, engineContractRemaining: 3 },
+        { id: 804, name: 'Red Bull Racing', color: '#1E41FF', performanceRating: 7.5, prestige: 9.0, engineSupplierId: 203, engineContractRemaining: 3 },
+        { id: 805, name: 'Force India', color: '#FF5F0F', performanceRating: 7.0, prestige: 6.5, engineSupplierId: 201, engineContractRemaining: 2 },
+        { id: 806, name: 'Lotus', color: '#FFB800', performanceRating: 6.8, prestige: 7.0, engineSupplierId: 201, engineContractRemaining: 1 },
+        { id: 807, name: 'Toro Rosso', color: '#0000FF', performanceRating: 6.5, prestige: 5.5, seniorTeamId: 804, engineSupplierId: 203, engineContractRemaining: 3 },
+        { id: 808, name: 'Sauber', color: '#006EFF', performanceRating: 6.0, prestige: 6.0, seniorTeamId: 802, engineSupplierId: 202, engineContractRemaining: 2 },
+        { id: 809, name: 'McLaren', color: '#FF8700', performanceRating: 4.0, prestige: 8.0, engineSupplierId: 204, engineContractRemaining: 2 },
+        { id: 810, name: 'Manor Marussia', color: '#FF0000', performanceRating: 2.0, prestige: 2.0, engineSupplierId: 202, engineContractRemaining: 1 },
     ],
     drivers: [
         { id: 801, name: 'Lewis Hamilton', teamId: 801, rating: 9.8, age: 30, contractDuration: 3, seasonsRemaining: 3 },
@@ -311,7 +317,7 @@ export const presets: Preset[] = [
         { id: 820, name: 'Roberto Merhi', teamId: 810, rating: 5.2, age: 24, contractDuration: 1, seasonsRemaining: 1 },
         { id: 821, name: 'Kevin Magnussen', teamId: null, rating: 7.0, age: 22, contractDuration: 1, seasonsRemaining: 0 },
     ],
-    engineSuppliers: ENGINE_SUPPLIERS_2024,
+    engineSuppliers: ENGINE_SUPPLIERS_2015,
   },
   {
     name: '2000 Season',

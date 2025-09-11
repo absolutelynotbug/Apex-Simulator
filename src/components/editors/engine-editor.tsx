@@ -1,16 +1,41 @@
 'use client';
 
 import type { EngineSupplier, Team } from '@/lib/types';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Zap } from 'lucide-react';
+import { Input } from '../ui/input';
+import { cn } from '@/lib/utils';
 
 interface EngineEditorProps {
   engineSuppliers: EngineSupplier[];
   teams: Team[];
+  onEngineRatingChange: (supplierId: number, newRating: number) => void;
 }
 
-export function EngineEditor({ engineSuppliers, teams }: EngineEditorProps) {
+const EditableCell = ({ value, onCommit, className }: { value: number, onCommit: (newValue: string) => void, className?: string }) => {
+    return (
+        <Input
+            type="number"
+            defaultValue={value.toFixed(1)}
+            onBlur={(e) => onCommit(e.target.value)}
+            className={cn(
+                "w-20 h-auto p-0 border-none bg-transparent text-base text-right focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
+                className
+            )}
+        />
+    )
+}
+
+export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange }: EngineEditorProps) {
+  
+  const handleRatingChange = (supplierId: number, value: string) => {
+    const numValue = parseFloat(value);
+    if (!isNaN(numValue)) {
+      onEngineRatingChange(supplierId, Math.max(1, Math.min(10, numValue)));
+    }
+  };
+  
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {engineSuppliers.sort((a,b) => b.rating - a.rating).map((supplier) => {
@@ -24,7 +49,11 @@ export function EngineEditor({ engineSuppliers, teams }: EngineEditorProps) {
                   <span>{supplier.name}</span>
                 </div>
                 <Badge variant="outline" className="text-base">
-                  {supplier.rating.toFixed(1)}
+                   <EditableCell 
+                        value={supplier.rating}
+                        onCommit={(value) => handleRatingChange(supplier.id, value)}
+                        className="text-base font-bold"
+                    />
                 </Badge>
               </CardTitle>
             </CardHeader>

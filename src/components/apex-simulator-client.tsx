@@ -157,6 +157,12 @@ export function ApexSimulatorClient({
     );
   };
 
+  const handleEngineRatingChange = (supplierId: number, newRating: number) => {
+    setEngineSuppliers((prev) =>
+      prev.map((e) => (e.id === supplierId ? { ...e, rating: newRating } : e))
+    );
+  };
+
   const handleDriverTeamChange = (driverId: number, newTeamId: number | null) => {
     setDrivers((prevDrivers) => {
        const nextDrivers = [...prevDrivers];
@@ -638,6 +644,7 @@ export function ApexSimulatorClient({
                     <EngineEditor
                       engineSuppliers={engineSuppliers}
                       teams={teams}
+                      onEngineRatingChange={handleEngineRatingChange}
                     />
                   </TabsContent>
                 </Tabs>
