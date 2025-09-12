@@ -355,8 +355,7 @@ export function ApexSimulatorClient({
       });
       setSeasonResult(null);
       
-      // We are showing engine activities from the NEXT season in the current off-season screen.
-      // This is a bit of a hack, but it's the easiest way to show this info to the user.
+      // Combine new season event activities with existing off-season activities
       setOffSeasonActivity(prev => [...prev, ...offSeasonActivities]);
       
       setCareerStats([]);
