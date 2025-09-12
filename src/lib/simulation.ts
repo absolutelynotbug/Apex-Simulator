@@ -378,7 +378,7 @@ export async function handleDriverTransfers(
              });
          } else {
              // --- TEAM REPLACES DRIVER ---
-             const currentFreeAgents = updatedDrivers.filter(d => d.teamId === null).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
+             const currentFreeAgents = updatedDrivers.filter(d => d.teamId === null && d.id !== driver.id).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
              const replacement = currentFreeAgents.length > 0 ? currentFreeAgents[0] : null;
 
              if (replacement) {
@@ -402,6 +402,7 @@ export async function handleDriverTransfers(
                  });
              } else {
                  updatedDrivers[driverIndex].teamId = null;
+                 recordTransfer(transfers, driver.id, team.id, null, preTransferDrivers, teams);
              }
          }
       }
@@ -555,19 +556,21 @@ export async function handleRatingChanges(
 
   const engineActivities: OffSeasonActivity[] = [];
 
-  // Decrement engine contract remaining years
+  // Decrement engine contract remaining years if contracts are enabled
   let updatedTeams = currentTeams.map(team => ({
       ...team,
-      engineContractRemaining: Math.max(0, isContractsEnabled ? team.engineContractRemaining - 1 : 1),
+      engineContractRemaining: isContractsEnabled ? Math.max(0, team.engineContractRemaining - 1) : 1,
   }));
 
-  // Handle engine supplier changes for teams whose contracts are up
-  if (isContractsEnabled) {
-    const teamsWithExpiredEngineContracts = updatedTeams.filter(t => t.engineContractRemaining === 0);
-    for (const team of teamsWithExpiredEngineContracts) {
-        const teamIndex = updatedTeams.findIndex(t => t.id === team.id);
-        if (teamIndex === -1) continue;
+  // Handle engine supplier changes
+  for (const team of updatedTeams) {
+    const teamIndex = updatedTeams.findIndex(t => t.id === team.id);
+    if (teamIndex === -1) continue;
 
+    // A team's contract is up OR (if contracts are off) there's a random chance to switch
+    const shouldConsiderSwitch = (isContractsEnabled && team.engineContractRemaining === 0) || (!isContractsEnabled && Math.random() < 0.10);
+
+    if (shouldConsiderSwitch) {
         const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
         const newDuration = Math.floor(Math.random() * 3) + 2; // 2-4 years
         
@@ -608,7 +611,6 @@ export async function handleRatingChanges(
         });
     }
   }
-
 
   const newTeams = updatedTeams.map((team) => {
     // Performance Rating Change
