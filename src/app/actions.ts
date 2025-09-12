@@ -88,8 +88,9 @@ export async function advanceToNextSeason(
   seasonResult: SeasonResult,
   isPrestigeEnabled: boolean,
   isContractsEnabled: boolean,
-): Promise<{ newDrivers: Driver[]; newTeams: Team[]; newEngineSuppliers: EngineSupplier[]; engineActivities: OffSeasonActivity[] }> {
-  const { newDrivers, newTeams, newEngineSuppliers, engineActivities } = await handleRatingChanges(
+  isSeasonEventsEnabled: boolean,
+): Promise<{ newDrivers: Driver[]; newTeams: Team[]; newEngineSuppliers: EngineSupplier[]; offSeasonActivities: OffSeasonActivity[] }> {
+  const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities } = await handleRatingChanges(
     seasonResult,
     currentDrivers,
     currentTeams,
@@ -97,8 +98,9 @@ export async function advanceToNextSeason(
     regulationChange,
     isPrestigeEnabled,
     isContractsEnabled,
+    isSeasonEventsEnabled,
   );
-  return { newDrivers, newTeams, newEngineSuppliers, engineActivities };
+  return { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities };
 }
 
 export async function simulateMultipleSeasons(
@@ -112,6 +114,7 @@ export async function simulateMultipleSeasons(
   isAffiliationEnabled: boolean,
   isEngineSupplierEnabled: boolean,
   isContractsEnabled: boolean,
+  isSeasonEventsEnabled: boolean,
 ): Promise<{
   finalSeasonResult: SeasonResult,
   finalTeams: Team[],
@@ -173,6 +176,7 @@ export async function simulateMultipleSeasons(
       seasonResult,
       isPrestigeEnabled,
       isContractsEnabled,
+      isSeasonEventsEnabled
     );
     
     // 4. Update state for the next season
@@ -226,5 +230,7 @@ export async function simulateMultipleSeasons(
     careerStats: sortedStats,
   };
 }
+
+    
 
     

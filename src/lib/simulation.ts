@@ -407,6 +407,7 @@ export async function handleDriverTransfers(
 
              } else {
                  updatedDrivers[driverIndex].teamId = null;
+                 // Only record the transfer to free agency if they weren't replaced.
                  recordTransfer(transfers, driver.id, team.id, null, preTransferDrivers, teams);
              }
          }
@@ -509,11 +510,12 @@ export async function handleRatingChanges(
   regulationChange: RegulationChange,
   isPrestigeEnabled: boolean,
   isContractsEnabled: boolean,
+  isSeasonEventsEnabled: boolean,
 ): Promise<{
   newDrivers: Driver[];
   newTeams: Team[];
   newEngineSuppliers: EngineSupplier[];
-  engineActivities: OffSeasonActivity[];
+  offSeasonActivities: OffSeasonActivity[];
 }> {
   const newDrivers = currentDrivers.map((driver) => {
     let change = 0;
@@ -559,7 +561,7 @@ export async function handleRatingChanges(
     return { ...driver, rating: newRating };
   });
 
-  const engineActivities: OffSeasonActivity[] = [];
+  const offSeasonActivities: OffSeasonActivity[] = [];
 
   // Decrement engine contract remaining years if contracts are enabled
   let updatedTeams = currentTeams.map(team => ({
@@ -572,18 +574,16 @@ export async function handleRatingChanges(
     const teamIndex = updatedTeams.findIndex(t => t.id === team.id);
     if (teamIndex === -1) continue;
 
-    // A team's contract is up OR (if contracts are off) there's a random chance to switch
-    const shouldConsiderSwitch = (isContractsEnabled && team.engineContractRemaining === 0) || (!isContractsEnabled && Math.random() < 0.10);
+    const shouldConsiderSwitch = (isContractsEnabled && updatedTeams[teamIndex].engineContractRemaining === 0) || (!isContractsEnabled && Math.random() < 0.10);
 
     if (shouldConsiderSwitch) {
         const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
         const newDuration = Math.floor(Math.random() * 3) + 2; // 2-4 years
         
-        // Works teams always renew with themselves
         const isWorksTeam = currentEngine.isWorksTeam && team.name.includes(currentEngine.name.split(' ')[0]);
         if (isWorksTeam) {
             updatedTeams[teamIndex].engineContractRemaining = newDuration;
-            engineActivities.push({
+             offSeasonActivities.push({
                 type: 'engine',
                 driverName: team.name, // Using driverName to pass team name
                 message: `${team.name} has renewed its Power Unit partnership for another ${newDuration} years.`
@@ -591,14 +591,13 @@ export async function handleRatingChanges(
             continue;
         }
 
-        // High prestige teams might look for an upgrade
         if (isPrestigeEnabled && team.prestige > 7.0 && Math.random() < 0.3) {
             const betterEngines = currentEngineSuppliers.filter(e => e.rating > currentEngine.rating + 0.5).sort((a,b) => b.rating - a.rating);
             if (betterEngines.length > 0) {
                 const newEngine = betterEngines[0];
                 updatedTeams[teamIndex].engineSupplierId = newEngine.id;
                 updatedTeams[teamIndex].engineContractRemaining = newDuration;
-                engineActivities.push({
+                offSeasonActivities.push({
                     type: 'engine',
                     driverName: team.name,
                     message: `${team.name} signs a new ${newDuration}-year Power Unit deal with ${newEngine.name}.`
@@ -607,9 +606,8 @@ export async function handleRatingChanges(
             }
         } 
         
-        // Default: Renew with current supplier
         updatedTeams[teamIndex].engineContractRemaining = newDuration;
-        engineActivities.push({
+        offSeasonActivities.push({
             type: 'engine',
             driverName: team.name,
             message: `${team.name} has renewed its Power Unit partnership with ${currentEngine.name} for another ${newDuration} years.`
@@ -618,16 +616,8 @@ export async function handleRatingChanges(
   }
 
   const newTeams = updatedTeams.map((team) => {
-    // Performance Rating Change
-    const perfRandomChange =
-      Math.random() * (regulationChange.max - regulationChange.min) +
-      regulationChange.min;
-    let newPerfRating = Math.max(
-      1,
-      Math.min(10, team.performanceRating + perfRandomChange)
-    );
+    let perfChange = Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min;
     
-    // Prestige Change
     let newPrestige = team.prestige;
     if (isPrestigeEnabled) {
         const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
@@ -644,9 +634,42 @@ export async function handleRatingChanges(
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
     }
 
-
-    return { ...team, performanceRating: newPerfRating, prestige: newPrestige };
+    return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
   });
+
+  // Season Events
+  if (isSeasonEventsEnabled) {
+      const eventMagnitude = Math.abs(regulationChange.max);
+      const teamsCopy = [...newTeams];
+      const eventChance = 0.15; // 15% chance for an event per team
+
+      for (const team of teamsCopy) {
+          if (Math.random() < eventChance) {
+              const teamIndex = newTeams.findIndex(t => t.id === team.id);
+              if (teamIndex === -1) continue;
+
+              if (Math.random() < 0.5) { // 50% chance of breakthrough
+                  newTeams[teamIndex].performanceRating += eventMagnitude;
+                  offSeasonActivities.push({
+                      type: 'breakthrough',
+                      message: `BREAKTHROUGH: ${team.name} has nailed the new regulations!`
+                  });
+              } else { // 50% chance of reliability issue
+                  newTeams[teamIndex].performanceRating -= eventMagnitude;
+                   offSeasonActivities.push({
+                      type: 'issue',
+                      message: `RELIABILITY ISSUE: ${team.name} has struggled with the new regulations!`
+                  });
+              }
+          }
+      }
+  }
+  
+  // Clamp all team ratings after all changes
+  const finalTeams = newTeams.map(team => ({
+      ...team,
+      performanceRating: Math.max(1, Math.min(10, team.performanceRating)),
+  }));
 
   const newEngineSuppliers = currentEngineSuppliers.map(engine => {
       let minChange = -1;
@@ -663,5 +686,7 @@ export async function handleRatingChanges(
       return { ...engine, rating: newRating };
   });
 
-  return { newDrivers, newTeams, newEngineSuppliers, engineActivities };
+  return { newDrivers, newTeams: finalTeams, newEngineSuppliers, offSeasonActivities };
 }
+
+    

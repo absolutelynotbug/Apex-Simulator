@@ -85,7 +85,7 @@ export interface DriverTransfer {
 }
 
 export interface OffSeasonActivity {
-  type: 'transfer' | 'retirement' | 'promotion' | 'contract' | 'engine';
+  type: 'transfer' | 'retirement' | 'promotion' | 'contract' | 'engine' | 'breakthrough' | 'issue';
   message: string;
   driverName?: string; // Can be optional for engine activities
 }
@@ -104,3 +104,5 @@ export interface DriverCareerStats {
   wins: number;
   lastTeam: { name: string; color: string } | null;
 }
+
+    

@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2, Zap, FileText } from 'lucide-react';
+import { Settings, Trophy, Link2, Zap, FileText, Sparkles } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 
@@ -22,6 +22,8 @@ interface SettingsPanelProps {
     onEngineSupplierEnabledChange: (enabled: boolean) => void;
     isContractsEnabled: boolean;
     onContractsEnabledChange: (enabled: boolean) => void;
+    isSeasonEventsEnabled: boolean;
+    onSeasonEventsEnabledChange: (enabled: boolean) => void;
 }
 
 export function SettingsPanel({
@@ -32,7 +34,9 @@ export function SettingsPanel({
   isEngineSupplierEnabled,
   onEngineSupplierEnabledChange,
   isContractsEnabled,
-  onContractsEnabledChange
+  onContractsEnabledChange,
+  isSeasonEventsEnabled,
+  onSeasonEventsEnabledChange,
 }: SettingsPanelProps) {
   return (
     <Sheet>
@@ -50,6 +54,22 @@ export function SettingsPanel({
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-4 py-4">
+           <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="season-events" className='flex items-center gap-2'>
+                    <Sparkles size={16} className='text-cyan-400' />
+                    Season Events
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Enable random team breakthroughs or issues.
+                </p>
+            </div>
+            <Switch
+              id="season-events"
+              checked={isSeasonEventsEnabled}
+              onCheckedChange={onSeasonEventsEnabledChange}
+            />
+          </div>
            <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
             <div className='space-y-0.5'>
                 <Label htmlFor="contracts-system" className='flex items-center gap-2'>
@@ -119,3 +139,5 @@ export function SettingsPanel({
     </Sheet>
   );
 }
+
+    

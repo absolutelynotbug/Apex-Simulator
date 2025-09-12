@@ -54,6 +54,8 @@ import {
   ArrowUp,
   Zap,
   FileText,
+  AlertTriangle,
+  Sparkles,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -103,6 +105,7 @@ export function ApexSimulatorClient({
   const [isAffiliationEnabled, setIsAffiliationEnabled] = useState(true);
   const [isEngineSupplierEnabled, setIsEngineSupplierEnabled] = useState(true);
   const [isContractsEnabled, setIsContractsEnabled] = useState(true);
+  const [isSeasonEventsEnabled, setIsSeasonEventsEnabled] = useState(true);
   
   const { toast } = useToast();
   
@@ -287,7 +290,8 @@ export function ApexSimulatorClient({
            isPrestigeEnabled, 
            isAffiliationEnabled,
            isEngineSupplierEnabled,
-           isContractsEnabled
+           isContractsEnabled,
+           isSeasonEventsEnabled
         );
        setTeams(finalTeams);
        setDrivers(finalDrivers);
@@ -318,7 +322,7 @@ export function ApexSimulatorClient({
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
-      const { newDrivers, newTeams, newEngineSuppliers, engineActivities } = await advanceToNextSeason(
+      const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities } = await advanceToNextSeason(
         driversForNextSeason.length > 0 ? driversForNextSeason : drivers,
         teams,
         engineSuppliers,
@@ -326,6 +330,7 @@ export function ApexSimulatorClient({
         seasonResult,
         isPrestigeEnabled,
         isContractsEnabled,
+        isSeasonEventsEnabled,
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -352,7 +357,7 @@ export function ApexSimulatorClient({
       
       // We are showing engine activities from the NEXT season in the current off-season screen.
       // This is a bit of a hack, but it's the easiest way to show this info to the user.
-      setOffSeasonActivity(prev => [...prev, ...engineActivities]);
+      setOffSeasonActivity(prev => [...prev, ...offSeasonActivities]);
       
       setCareerStats([]);
     } catch (error) {
@@ -414,6 +419,8 @@ export function ApexSimulatorClient({
         promotion: <ArrowUp size={14} className="text-green-400" />,
         contract: <FileText size={14} className="text-rose-400" />,
         engine: <Zap size={14} className="text-yellow-400" />,
+        breakthrough: <Sparkles size={14} className="text-cyan-400" />,
+        issue: <AlertTriangle size={14} className="text-amber-500" />,
     }
 
     return (
@@ -567,6 +574,8 @@ export function ApexSimulatorClient({
             onEngineSupplierEnabledChange={setIsEngineSupplierEnabled}
             isContractsEnabled={isContractsEnabled}
             onContractsEnabledChange={setIsContractsEnabled}
+            isSeasonEventsEnabled={isSeasonEventsEnabled}
+            onSeasonEventsEnabledChange={setIsSeasonEventsEnabled}
           />
         </div>
       </header>
@@ -706,3 +715,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
