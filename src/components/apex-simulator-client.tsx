@@ -348,17 +348,23 @@ export function ApexSimulatorClient({
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
       setSeasonNumber(prev => prev + 1);
+      
+      // Combine new season event activities with existing off-season activities
+      setOffSeasonActivity(prev => [...prev, ...offSeasonActivities]);
+      setCareerStats([]);
+      
       toast({
         title: 'New Season!',
         description:
           "Driver rosters and ratings have been updated for the new season.",
       });
-      setSeasonResult(null);
-      
-      // Combine new season event activities with existing off-season activities
-      setOffSeasonActivity(prev => [...prev, ...offSeasonActivities]);
-      
-      setCareerStats([]);
+
+      // Delay clearing the results to allow user to see final messages
+      setTimeout(() => {
+        setSeasonResult(null);
+        setOffSeasonActivity([]);
+      }, 3000);
+
     } catch (error) {
       console.error('Failed to advance to next season:', error);
       toast({
@@ -366,8 +372,9 @@ export function ApexSimulatorClient({
         description: 'Could not prepare the simulator for the next season.',
         variant: 'destructive',
       });
+    } finally {
+        setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   const handleResetToDefault = () => {
@@ -516,7 +523,7 @@ export function ApexSimulatorClient({
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {isProcessing ? (
+                {isProcessing && offSeasonActivity.length === 0 ? (
                   <div className="flex items-center justify-center h-24">
                      <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
                   </div>
@@ -714,3 +721,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
