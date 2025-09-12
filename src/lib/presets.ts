@@ -1,3 +1,4 @@
+
 import type { Team, Driver, Preset, EngineSupplier } from './types';
 
 const ENGINE_SUPPLIERS_2024: EngineSupplier[] = [
@@ -296,25 +297,25 @@ export const presets: Preset[] = [
     ],
     drivers: [
         { id: 801, name: 'Lewis Hamilton', teamId: 801, rating: 9.8, age: 30, contractDuration: 3, seasonsRemaining: 3 },
-        { id: 802, name: 'Nico Rosberg', teamId: 801, rating: 9.4, age: 30, contractDuration: 2, seasonsRemaining: 2 },
-        { id: 803, name: 'Sebastian Vettel', teamId: 802, rating: 9.2, age: 28, contractDuration: 3, seasonsRemaining: 3 },
-        { id: 804, name: 'Kimi Räikkönen', teamId: 802, rating: 8.5, age: 35, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 802, name: 'Nico Rosberg', teamId: 801, rating: 9.6, age: 30, contractDuration: 2, seasonsRemaining: 2 },
+        { id: 803, name: 'Sebastian Vettel', teamId: 802, rating: 9.4, age: 28, contractDuration: 3, seasonsRemaining: 3 },
+        { id: 804, name: 'Kimi Räikkönen', teamId: 802, rating: 8.9, age: 35, contractDuration: 1, seasonsRemaining: 1 },
         { id: 805, name: 'Felipe Massa', teamId: 803, rating: 8.2, age: 34, contractDuration: 2, seasonsRemaining: 2 },
-        { id: 806, name: 'Valtteri Bottas', teamId: 803, rating: 8.4, age: 25, contractDuration: 2, seasonsRemaining: 2 },
-        { id: 807, name: 'Daniel Ricciardo', teamId: 804, rating: 8.8, age: 26, contractDuration: 2, seasonsRemaining: 2 },
+        { id: 806, name: 'Valtteri Bottas', teamId: 803, rating: 8.5, age: 25, contractDuration: 2, seasonsRemaining: 2 },
+        { id: 807, name: 'Daniel Ricciardo', teamId: 804, rating: 8.7, age: 26, contractDuration: 2, seasonsRemaining: 2 },
         { id: 808, name: 'Daniil Kvyat', teamId: 804, rating: 7.5, age: 21, contractDuration: 1, seasonsRemaining: 1 },
-        { id: 809, name: 'Nico Hülkenberg', teamId: 805, rating: 8.0, age: 27, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 809, name: 'Nico Hülkenberg', teamId: 805, rating: 7.5, age: 27, contractDuration: 1, seasonsRemaining: 1 },
         { id: 810, name: 'Sergio Pérez', teamId: 805, rating: 8.1, age: 25, contractDuration: 1, seasonsRemaining: 1 },
         { id: 811, name: 'Romain Grosjean', teamId: 806, rating: 7.8, age: 29, contractDuration: 1, seasonsRemaining: 1 },
         { id: 812, name: 'Pastor Maldonado', teamId: 806, rating: 6.9, age: 30, contractDuration: 1, seasonsRemaining: 1 },
-        { id: 813, name: 'Max Verstappen', teamId: 807, rating: 7.8, age: 17, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 813, name: 'Max Verstappen', teamId: 807, rating: 8.5, age: 17, contractDuration: 1, seasonsRemaining: 1 },
         { id: 814, name: 'Carlos Sainz', teamId: 807, rating: 7.6, age: 20, contractDuration: 1, seasonsRemaining: 1 },
-        { id: 815, name: 'Felipe Nasr', teamId: 808, rating: 7.2, age: 22, contractDuration: 1, seasonsRemaining: 1 },
-        { id: 816, name: 'Marcus Ericsson', teamId: 808, rating: 6.8, age: 24, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 815, name: 'Felipe Nasr', teamId: 808, rating: 7.7, age: 22, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 816, name: 'Marcus Ericsson', teamId: 808, rating: 7.0, age: 24, contractDuration: 1, seasonsRemaining: 1 },
         { id: 817, name: 'Fernando Alonso', teamId: 809, rating: 8.9, age: 33, contractDuration: 2, seasonsRemaining: 2 },
         { id: 818, name: 'Jenson Button', teamId: 809, rating: 8.6, age: 35, contractDuration: 1, seasonsRemaining: 1 },
         { id: 819, name: 'Will Stevens', teamId: 810, rating: 5.5, age: 24, contractDuration: 1, seasonsRemaining: 1 },
-        { id: 820, name: 'Roberto Merhi', teamId: 810, rating: 5.2, age: 24, contractDuration: 1, seasonsRemaining: 1 },
+        { id: 820, name: 'Roberto Merhi', teamId: 810, rating: 6.0, age: 24, contractDuration: 1, seasonsRemaining: 1 },
         { id: 821, name: 'Kevin Magnussen', teamId: null, rating: 7.0, age: 22, contractDuration: 1, seasonsRemaining: 0 },
     ],
     engineSuppliers: ENGINE_SUPPLIERS_2015,
@@ -325,7 +326,7 @@ export const presets: Preset[] = [
         { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 101, engineContractRemaining: 4 },
         { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 102, engineContractRemaining: 4 },
         { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 103, engineContractRemaining: 2 },
-        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 106, engineContractRemaining: 4 },
+        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 109, engineContractRemaining: 4 },
         { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 104, engineContractRemaining: 2 },
         { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 105, engineContractRemaining: 3 },
         { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 109, engineContractRemaining: 1 },
@@ -361,3 +362,5 @@ export const presets: Preset[] = [
     engineSuppliers: ENGINE_SUPPLIERS_2000,
   },
 ];
+
+    
