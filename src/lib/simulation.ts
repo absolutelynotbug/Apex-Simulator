@@ -12,6 +12,7 @@ import type {
   DriverTransfer,
   EngineSupplier,
   OffSeasonActivity,
+  OffSeasonResult,
 } from './types';
 
 const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -196,7 +197,7 @@ function recordTransfer(
   }
 }
 
-export async function handleRetirementsAndAging(currentDrivers: Driver[]): Promise<{
+async function handleRetirementsAndAging(currentDrivers: Driver[]): Promise<{
   agedDrivers: Driver[];
   retiredDrivers: Driver[];
 }> {
@@ -233,7 +234,7 @@ export async function handleRetirementsAndAging(currentDrivers: Driver[]): Promi
 }
 
 
-export async function handleDriverTransfers(
+async function handleDriverTransfers(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
   teams: Team[],
@@ -502,7 +503,7 @@ export async function handleDriverTransfers(
 }
 
 
-export async function handleRatingChanges(
+async function handleRatingChanges(
   seasonResult: SeasonResult,
   currentDrivers: Driver[],
   currentTeams: Team[],
@@ -689,4 +690,72 @@ export async function handleRatingChanges(
   return { newDrivers, newTeams: finalTeams, newEngineSuppliers, offSeasonActivities };
 }
 
-    
+export async function runOffSeason(
+  seasonResult: SeasonResult,
+  currentDrivers: Driver[],
+  currentTeams: Team[],
+  currentEngineSuppliers: EngineSupplier[],
+  regulationChange: RegulationChange,
+  isPrestigeEnabled: boolean,
+  isAffiliationEnabled: boolean,
+  isContractsEnabled: boolean,
+  isSeasonEventsEnabled: boolean
+): Promise<OffSeasonResult> {
+  let allOffSeasonActivities: OffSeasonActivity[] = [];
+
+  // 1. Handle retirements and aging
+  const { agedDrivers, retiredDrivers } = await handleRetirementsAndAging(currentDrivers);
+  const retirementActivities: OffSeasonActivity[] = retiredDrivers.map(d => ({
+    type: 'retirement',
+    driverName: d.name,
+    message: `${d.name} has retired from Formula 1 at the age of ${d.age}.`
+  }));
+  allOffSeasonActivities.push(...retirementActivities);
+
+  // 2. Handle transfers
+  const { updatedDrivers, transfers, contractActivities } = await handleDriverTransfers(
+    seasonResult,
+    agedDrivers,
+    currentTeams,
+    isPrestigeEnabled,
+    isAffiliationEnabled,
+    isContractsEnabled
+  );
+  allOffSeasonActivities.push(...contractActivities);
+
+  const transferActivities: OffSeasonActivity[] = transfers.map(t => {
+     let message = `${t.driverName} moves from ${t.fromTeam?.name ?? 'Free Agency'} to ${t.toTeam?.name ?? 'Free Agency'}.`;
+     if (t.isPromotion) {
+        message = `PROMOTION: ${t.driverName} moves from junior team ${t.fromTeam?.name} to senior team ${t.toTeam?.name}!`;
+     }
+     if (t.replacementFor) {
+        message = `${t.toTeam?.name} replaces ${t.replacementFor} with ${t.driverName}.`;
+     }
+     return {
+        type: t.isPromotion ? 'promotion' : 'transfer',
+        driverName: t.driverName,
+        message,
+     }
+  });
+  allOffSeasonActivities.push(...transferActivities);
+
+  // 3. Handle rating changes and team performance changes
+  const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities: ratingChangeActivities } = await handleRatingChanges(
+    seasonResult,
+    updatedDrivers,
+    currentTeams,
+    currentEngineSuppliers,
+    regulationChange,
+    isPrestigeEnabled,
+    isContractsEnabled,
+    isSeasonEventsEnabled,
+  );
+  allOffSeasonActivities.push(...ratingChangeActivities);
+
+  return {
+    newDrivers,
+    newTeams,
+    newEngineSuppliers,
+    offSeasonActivities: allOffSeasonActivities,
+  };
+}

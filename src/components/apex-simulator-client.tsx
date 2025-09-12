@@ -16,7 +16,6 @@ import type {
 import {
   simulateSeason,
   advanceToNextSeason,
-  calculateTransfersAndRetirements,
   simulateMultipleSeasons,
 } from '@/app/actions';
 import { Button } from '@/components/ui/button';
@@ -93,7 +92,6 @@ export function ApexSimulatorClient({
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [offSeasonActivity, setOffSeasonActivity] = useState<OffSeasonActivity[]>([]);
-  const [driversForNextSeason, setDriversForNextSeason] = useState<Driver[]>([]);
   const [selectedRegulation, setSelectedRegulation] = useState<string>(
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
@@ -209,37 +207,6 @@ export function ApexSimulatorClient({
     }
   };
 
-  useEffect(() => {
-    if (seasonResult) {
-      handleCalculateTransfersAndRetirements();
-    }
-  }, [seasonResult?.driverStandings, isPrestigeEnabled, isAffiliationEnabled, isContractsEnabled]);
-  
-  const handleCalculateTransfersAndRetirements = async () => {
-    if (!seasonResult) return;
-    setIsProcessing(true);
-    try {
-      const { driversForNextSeason, offSeasonActivity } = await calculateTransfersAndRetirements(
-        seasonResult,
-        drivers,
-        teams,
-        isPrestigeEnabled,
-        isAffiliationEnabled,
-        isContractsEnabled,
-      );
-      setDriversForNextSeason(driversForNextSeason);
-      setOffSeasonActivity(offSeasonActivity);
-    } catch (error) {
-      console.error('Failed to calculate transfers & retirements:', error);
-      toast({
-        title: 'Off-Season Calculation Failed',
-        description: 'Could not determine driver transfers and retirements.',
-        variant: 'destructive',
-      });
-    }
-    setIsProcessing(false);
-  };
-
   const handleRunSimulation = async () => {
     setIsLoading(true);
     setSeasonResult(null);
@@ -318,17 +285,19 @@ export function ApexSimulatorClient({
   const handleNextSeason = async () => {
     if (!seasonResult) return;
     setIsProcessing(true);
+    setOffSeasonActivity([]);
     try {
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
       const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities } = await advanceToNextSeason(
-        driversForNextSeason.length > 0 ? driversForNextSeason : drivers,
+        drivers,
         teams,
         engineSuppliers,
         regulation,
         seasonResult,
         isPrestigeEnabled,
+        isAffiliationEnabled,
         isContractsEnabled,
         isSeasonEventsEnabled,
       );
@@ -348,22 +317,15 @@ export function ApexSimulatorClient({
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
       setSeasonNumber(prev => prev + 1);
-      
-      // Combine new season event activities with existing off-season activities
-      setOffSeasonActivity(prev => [...prev, ...offSeasonActivities]);
+      setSeasonResult(null);
       setCareerStats([]);
+      setOffSeasonActivity(offSeasonActivities);
       
       toast({
-        title: 'New Season!',
+        title: 'Welcome to the new Season!',
         description:
-          "Driver rosters and ratings have been updated for the new season.",
+          "Driver rosters, team ratings, and engine performance have been updated.",
       });
-
-      // Delay clearing the results to allow user to see final messages
-      setTimeout(() => {
-        setSeasonResult(null);
-        setOffSeasonActivity([]);
-      }, 3000);
 
     } catch (error) {
       console.error('Failed to advance to next season:', error);
@@ -667,6 +629,39 @@ export function ApexSimulatorClient({
             </Card>
           </div>
           <div className="lg:col-span-1">
+            {offSeasonActivity.length > 0 && !isLoading && (
+              <Card className="mb-8 bg-card/80 animate-in fade-in duration-500">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Shuffle /> Off-Season Activity
+                  </CardTitle>
+                  <CardDescription>
+                    Key events that occurred between seasons.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
+                      {offSeasonActivity.map((activity, i) => {
+                          const activityIcons = {
+                              transfer: <ArrowRight size={14} className="text-primary"/>,
+                              retirement: <TrendingDown size={14} className="text-destructive" />,
+                              promotion: <ArrowUp size={14} className="text-green-400" />,
+                              contract: <FileText size={14} className="text-rose-400" />,
+                              engine: <Zap size={14} className="text-yellow-400" />,
+                              breakthrough: <Sparkles size={14} className="text-cyan-400" />,
+                              issue: <AlertTriangle size={14} className="text-amber-500" />,
+                          }
+                          return (
+                            <li key={i} className="flex items-center gap-2">
+                              {activityIcons[activity.type] ?? activityIcons.transfer}
+                              <p>{activity.message}</p>
+                            </li>
+                          )
+                      })}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
             <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
               <CardHeader>
                 <CardTitle>Ready to Race?</CardTitle>
@@ -721,5 +716,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    

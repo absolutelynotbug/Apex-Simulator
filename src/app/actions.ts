@@ -2,9 +2,7 @@
 
 import {
   runSimulation,
-  handleDriverTransfers,
-  handleRatingChanges,
-  handleRetirementsAndAging,
+  runOffSeason,
 } from '@/lib/simulation';
 import type {
   Team,
@@ -16,6 +14,7 @@ import type {
   DriverStanding,
   DriverCareerStats,
   EngineSupplier,
+  OffSeasonResult,
 } from '@/lib/types';
 
 export async function simulateSeason(
@@ -29,57 +28,6 @@ export async function simulateSeason(
   return result;
 }
 
-export async function calculateTransfersAndRetirements(
-  seasonResult: SeasonResult,
-  currentDrivers: Driver[],
-  currentTeams: Team[],
-  isPrestigeEnabled: boolean,
-  isAffiliationEnabled: boolean,
-  isContractsEnabled: boolean
-): Promise<{
-  driversForNextSeason: Driver[];
-  offSeasonActivity: OffSeasonActivity[];
-}> {
-  // 1. Handle retirements and aging
-  const { agedDrivers, retiredDrivers } = await handleRetirementsAndAging(currentDrivers);
-
-  const retirementActivities: OffSeasonActivity[] = retiredDrivers.map(d => ({
-    type: 'retirement',
-    driverName: d.name,
-    message: `${d.name} has retired from Formula 1 at the age of ${d.age}.`
-  }));
-
-  // 2. Handle transfers with the remaining drivers
-  const { updatedDrivers, transfers, contractActivities } = await handleDriverTransfers(
-    seasonResult,
-    agedDrivers,
-    currentTeams,
-    isPrestigeEnabled,
-    isAffiliationEnabled,
-    isContractsEnabled,
-  );
-  
-  const transferActivities: OffSeasonActivity[] = transfers.map(t => {
-     let message = `${t.driverName} moves from ${t.fromTeam?.name ?? 'Free Agency'} to ${t.toTeam?.name ?? 'Free Agency'}.`;
-     if (t.isPromotion) {
-        message = `PROMOTION: ${t.driverName} moves from junior team ${t.fromTeam?.name} to senior team ${t.toTeam?.name}!`;
-     }
-     if (t.replacementFor) {
-        message = `${t.toTeam?.name} replaces ${t.replacementFor} with ${t.driverName}.`;
-     }
-     return {
-        type: t.isPromotion ? 'promotion' : 'transfer',
-        driverName: t.driverName,
-        message,
-     }
-  })
-
-  return {
-    driversForNextSeason: updatedDrivers,
-    offSeasonActivity: [...retirementActivities, ...transferActivities, ...contractActivities],
-  };
-}
-
 export async function advanceToNextSeason(
   currentDrivers: Driver[],
   currentTeams: Team[],
@@ -87,21 +35,24 @@ export async function advanceToNextSeason(
   regulationChange: RegulationChange,
   seasonResult: SeasonResult,
   isPrestigeEnabled: boolean,
+  isAffiliationEnabled: boolean,
   isContractsEnabled: boolean,
   isSeasonEventsEnabled: boolean,
-): Promise<{ newDrivers: Driver[]; newTeams: Team[]; newEngineSuppliers: EngineSupplier[]; offSeasonActivities: OffSeasonActivity[] }> {
-  const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities } = await handleRatingChanges(
+): Promise<OffSeasonResult> {
+  const result = await runOffSeason(
     seasonResult,
     currentDrivers,
     currentTeams,
     currentEngineSuppliers,
     regulationChange,
     isPrestigeEnabled,
+    isAffiliationEnabled,
     isContractsEnabled,
-    isSeasonEventsEnabled,
+    isSeasonEventsEnabled
   );
-  return { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities };
+  return result;
 }
+
 
 export async function simulateMultipleSeasons(
   initialTeams: Team[],
@@ -124,7 +75,6 @@ export async function simulateMultipleSeasons(
   let currentTeams = JSON.parse(JSON.stringify(initialTeams));
   let currentDrivers = JSON.parse(JSON.stringify(initialDrivers));
   let currentEngineSuppliers = JSON.parse(JSON.stringify(engineSuppliers));
-  const allDriversEver: Driver[] = [...currentDrivers];
   
   const careerStats: Map<number, DriverCareerStats> = new Map(
     initialDrivers.map(d => [d.id, {
@@ -156,25 +106,16 @@ export async function simulateMultipleSeasons(
       }
     });
 
-    // 2. Handle off-season transfers and retirements
-    const { driversForNextSeason } = await calculateTransfersAndRetirements(
+    // 2. Run the entire off-season process
+    const regulation = regulationChanges[Math.floor(Math.random() * regulationChanges.length)];
+    const { newDrivers, newTeams, newEngineSuppliers } = await runOffSeason(
       seasonResult,
       currentDrivers,
       currentTeams,
-      isPrestigeEnabled,
-      isAffiliationEnabled,
-      isContractsEnabled,
-    );
-    
-    // 3. Handle rating changes and team performance changes
-    const regulation = regulationChanges[Math.floor(Math.random() * regulationChanges.length)];
-    const { newDrivers, newTeams, newEngineSuppliers } = await advanceToNextSeason(
-      driversForNextSeason,
-      currentTeams,
       currentEngineSuppliers,
       regulation,
-      seasonResult,
       isPrestigeEnabled,
+      isAffiliationEnabled,
       isContractsEnabled,
       isSeasonEventsEnabled
     );
@@ -192,7 +133,22 @@ export async function simulateMultipleSeasons(
     const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
     const newFreeAgents = newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
     
-    currentDrivers = [...nextSeasonDrivers, ...newFreeAgents];
+    const allKnownDrivers = [...nextSeasonDrivers, ...newFreeAgents];
+    
+    // Add any newly created drivers to career stats tracking
+    newFreeAgents.forEach(d => {
+        if(!careerStats.has(d.id)) {
+            careerStats.set(d.id, {
+                driverId: d.id,
+                driverName: d.name,
+                wins: 0,
+                wdcs: 0,
+                lastTeam: null
+            })
+        }
+    })
+
+    currentDrivers = allKnownDrivers;
     currentTeams = newTeams;
     currentEngineSuppliers = newEngineSuppliers;
   }
@@ -230,7 +186,3 @@ export async function simulateMultipleSeasons(
     careerStats: sortedStats,
   };
 }
-
-    
-
-    

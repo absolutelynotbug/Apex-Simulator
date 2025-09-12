@@ -90,6 +90,14 @@ export interface OffSeasonActivity {
   driverName?: string; // Can be optional for engine activities
 }
 
+export interface OffSeasonResult {
+  newDrivers: Driver[];
+  newTeams: Team[];
+  newEngineSuppliers: EngineSupplier[];
+  offSeasonActivities: OffSeasonActivity[];
+}
+
+
 // This is no longer used for multi-season, but kept for potential future use.
 export interface MultiSeasonSummary {
   season: number;
@@ -104,5 +112,3 @@ export interface DriverCareerStats {
   wins: number;
   lastTeam: { name: string; color: string } | null;
 }
-
-    
