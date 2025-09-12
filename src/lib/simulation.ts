@@ -362,6 +362,7 @@ export async function handleDriverTransfers(
                  const oldDriverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
                  
                  // Old driver becomes a free agent
+                 recordTransfer(transfers, driver.id, team.id, null, preTransferDrivers, teams);
                  updatedDrivers[oldDriverIndex].teamId = null;
 
                  // New driver joins team
@@ -369,8 +370,6 @@ export async function handleDriverTransfers(
                  const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 years
                  updatedDrivers[replacementIndex].seasonsRemaining = newDuration;
                  updatedDrivers[replacementIndex].contractDuration = newDuration;
-
-                 recordTransfer(transfers, replacement.id, null, team.id, preTransferDrivers, teams, false, driver.name);
                  
                  contractActivities.push({
                      type: 'transfer',
