@@ -272,8 +272,8 @@ export async function handleDriverTransfers(
   let freeAgents = updatedDrivers.filter(d => (isContractsEnabled && d.seasonsRemaining === 0) || d.teamId === null)
     .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
   
-  // Drivers locked into a contract
-  let lockedDrivers = isContractsEnabled ? updatedDrivers.filter(d => d.seasonsRemaining > 0) : [];
+  // Drivers locked into a contract or by promotion
+  let lockedDrivers: Driver[] = isContractsEnabled ? updatedDrivers.filter(d => d.seasonsRemaining > 0) : [];
 
   const performSwap = (driver1Id: number, driver2Id: number, isPromotion: boolean = false) => {
     const driver1Index = updatedDrivers.findIndex((d) => d.id === driver1Id);
@@ -328,7 +328,7 @@ export async function handleDriverTransfers(
 
   // RENEW/REPLACE existing contracts
   if (isContractsEnabled) {
-      const driversWithExpiredContracts = [...updatedDrivers.filter(d => d.seasonsRemaining === 0 && d.teamId !== null)];
+      const driversWithExpiredContracts = [...updatedDrivers.filter(d => d.seasonsRemaining === 0 && d.teamId !== null && !lockedDrivers.some(ld => ld.id === d.id))];
 
       for (const driver of driversWithExpiredContracts) {
          const driverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
@@ -376,9 +376,11 @@ export async function handleDriverTransfers(
                  driverName: driver.name,
                  message: `${driver.name} signs a new ${newDuration}-year contract with ${team.name}.`
              });
+             // Add to locked drivers to prevent further moves
+             lockedDrivers.push(updatedDrivers[driverIndex]);
          } else {
              // --- TEAM REPLACES DRIVER ---
-             const currentFreeAgents = updatedDrivers.filter(d => d.teamId === null && d.id !== driver.id).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
+             const currentFreeAgents = updatedDrivers.filter(d => d.teamId === null && d.id !== driver.id && !lockedDrivers.some(ld => ld.id === d.id)).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
              const replacement = currentFreeAgents.length > 0 ? currentFreeAgents[0] : null;
 
              if (replacement) {
@@ -400,6 +402,9 @@ export async function handleDriverTransfers(
                      driverName: replacement.name,
                      message: `${team.name} signs ${replacement.name} to a ${newDuration}-year contract, replacing ${driver.name}.`
                  });
+                 // Lock both drivers
+                 lockedDrivers.push(updatedDrivers[replacementIndex]);
+
              } else {
                  updatedDrivers[driverIndex].teamId = null;
                  recordTransfer(transfers, driver.id, team.id, null, preTransferDrivers, teams);
@@ -409,7 +414,7 @@ export async function handleDriverTransfers(
   }
 
   // Update free agents list after renewals/replacements
-  freeAgents = updatedDrivers.filter(d => d.teamId === null)
+  freeAgents = updatedDrivers.filter(d => d.teamId === null && !lockedDrivers.some(ld => ld.id === d.id))
     .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
 
   // Identify teams with open seats
@@ -468,7 +473,7 @@ export async function handleDriverTransfers(
 
   // --- INTER-TEAM TRANSFERS (Prestige-based for drivers out of contract) ---
   if(isPrestigeEnabled){
-    const outOfContractDrivers = updatedDrivers.filter(d => (isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null) && d.teamId);
+    const outOfContractDrivers = updatedDrivers.filter(d => (isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null) && d.teamId && !lockedDrivers.some(ld => ld.id === d.id));
 
     const topTeams = teams.filter(t => t.prestige > 7.5 && !t.seniorTeamId).sort((a,b) => b.prestige - a.prestige);
     const midTeams = teams.filter(t => t.prestige >= 5 && t.prestige <= 7.5);
