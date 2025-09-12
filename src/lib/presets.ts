@@ -292,7 +292,7 @@ export const presets: Preset[] = [
         { id: 806, name: 'Lotus', color: '#FFB800', performanceRating: 6.2, prestige: 7.0, engineSupplierId: 201, engineContractRemaining: 1 },
         { id: 807, name: 'Toro Rosso', color: '#0000FF', performanceRating: 6.5, prestige: 5.5, seniorTeamId: 804, engineSupplierId: 203, engineContractRemaining: 3 },
         { id: 808, name: 'Sauber', color: '#006EFF', performanceRating: 6.0, prestige: 6.0, seniorTeamId: 802, engineSupplierId: 202, engineContractRemaining: 2 },
-        { id: 809, name: 'McLaren', color: '#FF8700', performanceRating: 6.0, prestige: 8.0, engineSupplierId: 204, engineContractRemaining: 2 },
+        { id: 809, name: 'McLaren', color: '#FF8700', performanceRating: 6.0, prestige: 6.0, engineSupplierId: 204, engineContractRemaining: 2 },
         { id: 810, name: 'Manor Marussia', color: '#FF0000', performanceRating: 2.0, prestige: 2.0, engineSupplierId: 202, engineContractRemaining: 1 },
     ],
     drivers: [
