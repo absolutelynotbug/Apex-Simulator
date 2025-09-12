@@ -8,10 +8,10 @@ const ENGINE_SUPPLIERS_2024: EngineSupplier[] = [
 ]
 
 const ENGINE_SUPPLIERS_2015: EngineSupplier[] = [
-    { id: 201, name: 'Mercedes', rating: 9.8, isWorksTeam: true },
-    { id: 202, name: 'Ferrari', rating: 9.0, isWorksTeam: true },
+    { id: 201, name: 'Mercedes', rating: 8.5, isWorksTeam: true },
+    { id: 202, name: 'Ferrari', rating: 8.3, isWorksTeam: true },
     { id: 203, name: 'Renault', rating: 7.5 },
-    { id: 204, name: 'Honda', rating: 4.0, isWorksTeam: true },
+    { id: 204, name: 'Honda', rating: 5.0, isWorksTeam: true },
 ]
 
 const ENGINE_SUPPLIERS_2000: EngineSupplier[] = [
@@ -283,15 +283,15 @@ export const presets: Preset[] = [
    {
     name: '2015 Season',
     teams: [
-        { id: 801, name: 'Mercedes', color: '#00D2BE', performanceRating: 9.8, prestige: 9.5, engineSupplierId: 201, engineContractRemaining: 4 },
-        { id: 802, name: 'Ferrari', color: '#DC0000', performanceRating: 9.0, prestige: 9.2, engineSupplierId: 202, engineContractRemaining: 4 },
+        { id: 801, name: 'Mercedes', color: '#00D2BE', performanceRating: 9.3, prestige: 9.5, engineSupplierId: 201, engineContractRemaining: 4 },
+        { id: 802, name: 'Ferrari', color: '#DC0000', performanceRating: 8.9, prestige: 9.2, engineSupplierId: 202, engineContractRemaining: 4 },
         { id: 803, name: 'Williams', color: '#FFFFFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 201, engineContractRemaining: 3 },
-        { id: 804, name: 'Red Bull Racing', color: '#1E41FF', performanceRating: 7.5, prestige: 9.0, engineSupplierId: 203, engineContractRemaining: 3 },
+        { id: 804, name: 'Red Bull Racing', color: '#1E41FF', performanceRating: 8.5, prestige: 9.0, engineSupplierId: 203, engineContractRemaining: 3 },
         { id: 805, name: 'Force India', color: '#FF5F0F', performanceRating: 7.0, prestige: 6.5, engineSupplierId: 201, engineContractRemaining: 2 },
-        { id: 806, name: 'Lotus', color: '#FFB800', performanceRating: 6.8, prestige: 7.0, engineSupplierId: 201, engineContractRemaining: 1 },
+        { id: 806, name: 'Lotus', color: '#FFB800', performanceRating: 6.2, prestige: 7.0, engineSupplierId: 201, engineContractRemaining: 1 },
         { id: 807, name: 'Toro Rosso', color: '#0000FF', performanceRating: 6.5, prestige: 5.5, seniorTeamId: 804, engineSupplierId: 203, engineContractRemaining: 3 },
         { id: 808, name: 'Sauber', color: '#006EFF', performanceRating: 6.0, prestige: 6.0, seniorTeamId: 802, engineSupplierId: 202, engineContractRemaining: 2 },
-        { id: 809, name: 'McLaren', color: '#FF8700', performanceRating: 4.0, prestige: 8.0, engineSupplierId: 204, engineContractRemaining: 2 },
+        { id: 809, name: 'McLaren', color: '#FF8700', performanceRating: 6.0, prestige: 8.0, engineSupplierId: 204, engineContractRemaining: 2 },
         { id: 810, name: 'Manor Marussia', color: '#FF0000', performanceRating: 2.0, prestige: 2.0, engineSupplierId: 202, engineContractRemaining: 1 },
     ],
     drivers: [
@@ -325,7 +325,7 @@ export const presets: Preset[] = [
         { id: 701, name: 'Ferrari', color: '#DC0000', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 101, engineContractRemaining: 4 },
         { id: 702, name: 'McLaren', color: '#A1A1A1', performanceRating: 9.5, prestige: 9.5, engineSupplierId: 102, engineContractRemaining: 4 },
         { id: 703, name: 'Williams', color: '#005AFF', performanceRating: 8.2, prestige: 8.5, engineSupplierId: 103, engineContractRemaining: 2 },
-        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 109, engineContractRemaining: 4 },
+        { id: 704, name: 'Benetton', color: '#ADD8E6', performanceRating: 7.0, prestige: 7.0, engineSupplierId: 106, engineContractRemaining: 4 },
         { id: 705, name: 'Jordan', color: '#FFD700', performanceRating: 7.5, prestige: 7.2, engineSupplierId: 104, engineContractRemaining: 2 },
         { id: 706, name: 'BAR', color: '#FFFFFF', performanceRating: 6.8, prestige: 6.5, engineSupplierId: 105, engineContractRemaining: 3 },
         { id: 707, name: 'Arrows', color: '#FF8C00', performanceRating: 6.0, prestige: 5.0, engineSupplierId: 109, engineContractRemaining: 1 },
