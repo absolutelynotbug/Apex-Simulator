@@ -715,5 +715,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
