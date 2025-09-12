@@ -332,16 +332,40 @@ export async function handleDriverTransfers(
 
       for (const driver of driversWithExpiredContracts) {
          const driverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
+         if (driverIndex === -1) continue;
+
          const team = teams.find(t => t.id === driver.teamId);
          if (!team) continue;
 
-         const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
-         let renewalChance = 0.5; // Base chance
-         if (standing) {
-            if (standing.position <= 5) renewalChance = 0.95;
-            else if (standing.position <=10) renewalChance = 0.8;
-            else if (standing.position > 15) renewalChance = 0.3;
+         // Find teammate and compare performance
+         const teammate = updatedDrivers.find(d => d.teamId === team.id && d.id !== driver.id);
+         const driverStanding = seasonResult.driverStandings.find(s => s.driverId === driver.id);
+         const teammateStanding = teammate ? seasonResult.driverStandings.find(s => s.driverId === teammate.id) : null;
+         
+         let renewalChance = 0.6; // Base chance
+
+         if (driverStanding) {
+            // General performance
+            if (driverStanding.position <= 5) renewalChance += 0.3;
+            else if (driverStanding.position <= 10) renewalChance += 0.15;
+            else if (driverStanding.position > 15) renewalChance -= 0.3;
+            
+            // Teammate comparison
+            if (teammateStanding) {
+                const positionGap = teammateStanding.position - driverStanding.position; // Positive if driver is ahead
+                if (positionGap > 5) {
+                    renewalChance += 0.25; // Clearly outperformed teammate
+                } else if (positionGap < -5) {
+                    renewalChance -= 0.4; // Clearly beaten by teammate
+                } else {
+                    renewalChance += positionGap * 0.03; // Small bonus/penalty for smaller gaps
+                }
+            } else {
+                // No teammate or teammate didn't finish, slight bonus
+                renewalChance += 0.1;
+            }
          }
+
 
          if (Math.random() < renewalChance) {
              const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
@@ -360,6 +384,7 @@ export async function handleDriverTransfers(
              if (replacement) {
                  const replacementIndex = updatedDrivers.findIndex(d => d.id === replacement.id);
                  const oldDriverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
+                 if (replacementIndex === -1 || oldDriverIndex === -1) continue;
                  
                  // Old driver becomes a free agent
                  updatedDrivers[oldDriverIndex].teamId = null;
@@ -375,10 +400,7 @@ export async function handleDriverTransfers(
                      driverName: replacement.name,
                      message: `${team.name} signs ${replacement.name} to a ${newDuration}-year contract, replacing ${driver.name}.`
                  });
-
              } else {
-                 // No free agents available, so old driver becomes a free agent and seat is empty
-                 recordTransfer(transfers, driver.id, driver.teamId, null, preTransferDrivers, teams);
                  updatedDrivers[driverIndex].teamId = null;
              }
          }
