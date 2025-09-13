@@ -222,6 +222,8 @@ export function ApexSimulatorClient({
     setIsLoading(true);
     setSeasonResult(null);
     setCareerStats([]);
+    setTransferActivity([]);
+    setSeasonEvents([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
