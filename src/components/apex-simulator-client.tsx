@@ -106,6 +106,16 @@ export function ApexSimulatorClient({
   const [isSeasonEventsEnabled, setIsSeasonEventsEnabled] = useState(true);
   
   const { toast } = useToast();
+
+  const activityIcons = {
+    transfer: <ArrowRight size={14} className="text-primary"/>,
+    retirement: <TrendingDown size={14} className="text-destructive" />,
+    promotion: <ArrowUp size={14} className="text-green-400" />,
+    contract: <FileText size={14} className="text-rose-400" />,
+    engine: <Zap size={14} className="text-yellow-400" />,
+    breakthrough: <Sparkles size={14} className="text-cyan-400" />,
+    issue: <AlertTriangle size={14} className="text-amber-500" />,
+  };
   
   const handleAddDriver = (name: string, age: number, rating: number) => {
     const newDriver: Driver = {
@@ -378,16 +388,6 @@ export function ApexSimulatorClient({
     const TABS = ['drivers', 'constructors', 'recaps'];
     if (careerStats.length > 0) {
         TABS.push('career');
-    }
-    
-    const activityIcons = {
-        transfer: <ArrowRight size={14} className="text-primary"/>,
-        retirement: <TrendingDown size={14} className="text-destructive" />,
-        promotion: <ArrowUp size={14} className="text-green-400" />,
-        contract: <FileText size={14} className="text-rose-400" />,
-        engine: <Zap size={14} className="text-yellow-400" />,
-        breakthrough: <Sparkles size={14} className="text-cyan-400" />,
-        issue: <AlertTriangle size={14} className="text-amber-500" />,
     }
 
     return (
@@ -707,3 +707,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
