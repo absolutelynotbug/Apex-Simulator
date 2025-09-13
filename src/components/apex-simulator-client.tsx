@@ -222,7 +222,6 @@ export function ApexSimulatorClient({
     setIsLoading(true);
     setSeasonResult(null);
     setCareerStats([]);
-    setOffSeasonActivity([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -431,6 +430,27 @@ export function ApexSimulatorClient({
                 )}
             </Tabs>
           <div className="flex justify-center gap-4">
+            {offSeasonActivity.length > 0 && (
+                <Card>
+                    <CardHeader className="p-4">
+                        <CardTitle className="flex items-center gap-2 text-base">
+                        <Shuffle /> Off-Season Activity
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                        <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
+                            {offSeasonActivity.map((activity, i) => {
+                                return (
+                                    <li key={i} className="flex items-center gap-2">
+                                    {activityIcons[activity.type] ?? activityIcons.transfer}
+                                    <p>{activity.message}</p>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    </CardContent>
+                </Card>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -677,5 +697,7 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
 
     
