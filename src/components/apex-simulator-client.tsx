@@ -475,34 +475,38 @@ export function ApexSimulatorClient({
                 </div>
               </CardContent>
             </Card>
-             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shuffle /> Off-Season Activity
-                </CardTitle>
-                 <CardDescription>
-                  Driver retirements, contract renewals, and transfers based on last season's results.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isProcessing && offSeasonActivity.length === 0 ? (
-                  <div className="flex items-center justify-center h-24">
-                     <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
-                  </div>
-                ) : offSeasonActivity.length > 0 ? (
-                  <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
-                    {offSeasonActivity.map((activity, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                         {activityIcons[activity.type] ?? activityIcons.transfer}
-                         <p>{activity.message}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
-                )}
-              </CardContent>
-            </Card>
+            {offSeasonActivity.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                        <Shuffle /> Off-Season Activity
+                        </CardTitle>
+                        <CardDescription>
+                        Key events that occurred between seasons.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {isProcessing && offSeasonActivity.length === 0 ? (
+                        <div className="flex items-center justify-center h-24">
+                            <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
+                        </div>
+                        ) : offSeasonActivity.length > 0 ? (
+                        <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
+                            {offSeasonActivity.map((activity, i) => {
+                                return (
+                                    <li key={i} className="flex items-center gap-2">
+                                    {activityIcons[activity.type] ?? activityIcons.transfer}
+                                    <p>{activity.message}</p>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                        ) : (
+                        <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
           </div>
         </div>
     )
@@ -629,40 +633,7 @@ export function ApexSimulatorClient({
             </Card>
           </div>
           <div className="lg:col-span-1">
-            {offSeasonActivity.length > 0 && !isLoading && (
-              <Card className="mb-8 bg-card/80 animate-in fade-in duration-500">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Shuffle /> Off-Season Activity
-                  </CardTitle>
-                  <CardDescription>
-                    Key events that occurred between seasons.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
-                      {offSeasonActivity.map((activity, i) => {
-                          const activityIcons = {
-                              transfer: <ArrowRight size={14} className="text-primary"/>,
-                              retirement: <TrendingDown size={14} className="text-destructive" />,
-                              promotion: <ArrowUp size={14} className="text-green-400" />,
-                              contract: <FileText size={14} className="text-rose-400" />,
-                              engine: <Zap size={14} className="text-yellow-400" />,
-                              breakthrough: <Sparkles size={14} className="text-cyan-400" />,
-                              issue: <AlertTriangle size={14} className="text-amber-500" />,
-                          }
-                          return (
-                            <li key={i} className="flex items-center gap-2">
-                              {activityIcons[activity.type] ?? activityIcons.transfer}
-                              <p>{activity.message}</p>
-                            </li>
-                          )
-                      })}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-            <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
+             <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
               <CardHeader>
                 <CardTitle>Ready to Race?</CardTitle>
                 <CardDescription>
