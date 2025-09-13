@@ -76,6 +76,16 @@ interface ApexSimulatorClientProps {
   initialEngineSuppliers: EngineSupplier[];
 }
 
+const activityIcons = {
+  transfer: <ArrowRight size={14} className="text-primary"/>,
+  retirement: <TrendingDown size={14} className="text-destructive" />,
+  promotion: <ArrowUp size={14} className="text-green-400" />,
+  contract: <FileText size={14} className="text-rose-400" />,
+  engine: <Zap size={14} className="text-yellow-400" />,
+  breakthrough: <Sparkles size={14} className="text-cyan-400" />,
+  issue: <AlertTriangle size={14} className="text-amber-500" />,
+};
+
 export function ApexSimulatorClient({
   initialTeams,
   initialDrivers,
@@ -108,16 +118,6 @@ export function ApexSimulatorClient({
   
   const { toast } = useToast();
 
-  const activityIcons = {
-    transfer: <ArrowRight size={14} className="text-primary"/>,
-    retirement: <TrendingDown size={14} className="text-destructive" />,
-    promotion: <ArrowUp size={14} className="text-green-400" />,
-    contract: <FileText size={14} className="text-rose-400" />,
-    engine: <Zap size={14} className="text-yellow-400" />,
-    breakthrough: <Sparkles size={14} className="text-cyan-400" />,
-    issue: <AlertTriangle size={14} className="text-amber-500" />,
-  };
-  
   const handleAddDriver = (name: string, age: number, rating: number) => {
     const newDriver: Driver = {
       id: Math.max(0, ...drivers.map(d => d.id)) + 1,
