@@ -331,8 +331,6 @@ export function ApexSimulatorClient({
       setSeasonNumber(prev => prev + 1);
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
-      setSeasonResult(null); // This is what clears the screen to go back to config
-      setCareerStats([]);
       
       toast({
         title: `Ready for Season ${seasonNumber + 1}!`,
