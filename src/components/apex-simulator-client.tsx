@@ -699,5 +699,3 @@ export function ApexSimulatorClient({
 }
 
     
-
-    
