@@ -332,8 +332,7 @@ export function ApexSimulatorClient({
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
       
-      setSeasonResult(null); // Clear the results to go back to config screen
-      setCareerStats([]);
+      setSeasonResult(null);
       
       toast({
         title: `Ready for Season ${seasonNumber + 1}!`,
@@ -706,3 +705,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
