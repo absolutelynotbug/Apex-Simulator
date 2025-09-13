@@ -91,7 +91,8 @@ export function ApexSimulatorClient({
   const [careerStats, setCareerStats] = useState<DriverCareerStats[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [offSeasonActivity, setOffSeasonActivity] = useState<OffSeasonActivity[]>([]);
+  const [transferActivity, setTransferActivity] = useState<OffSeasonActivity[]>([]);
+  const [seasonEvents, setSeasonEvents] = useState<OffSeasonActivity[]>([]);
   const [selectedRegulation, setSelectedRegulation] = useState<string>(
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
@@ -252,7 +253,8 @@ export function ApexSimulatorClient({
   const handleMultiSeasonSimulation = async () => {
      setIsLoading(true);
      setSeasonResult(null);
-     setOffSeasonActivity([]);
+     setTransferActivity([]);
+     setSeasonEvents([]);
      setCareerStats([]);
      
      try {
@@ -326,9 +328,12 @@ export function ApexSimulatorClient({
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
       setSeasonNumber(prev => prev + 1);
+      
+      setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
+      setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
+      
       setSeasonResult(null);
       setCareerStats([]);
-      setOffSeasonActivity(offSeasonActivities);
       
       toast({
         title: 'Welcome to the new Season!',
@@ -351,7 +356,8 @@ export function ApexSimulatorClient({
   const handleResetToDefault = () => {
     const defaultPreset = presets.find(p => p.name === 'Current Season')!;
     setSeasonResult(null);
-    setOffSeasonActivity([]);
+    setTransferActivity([]);
+    setSeasonEvents([]);
     setCareerStats([]);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
@@ -372,7 +378,8 @@ export function ApexSimulatorClient({
         setEngineSuppliers(preset.engineSuppliers);
         setSelectedPreset(presetName);
         setSeasonResult(null);
-        setOffSeasonActivity([]);
+        setTransferActivity([]);
+        setSeasonEvents([]);
         setCareerStats([]);
         setSeasonNumber(1);
         toast({
@@ -474,20 +481,19 @@ export function ApexSimulatorClient({
                 </div>
               </CardContent>
             </Card>
-            {offSeasonActivity.length > 0 && (
+            {transferActivity.length > 0 && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                         <Shuffle /> Off-Season Activity
                         </CardTitle>
                         <CardDescription>
-                        Key events that occurred between seasons.
+                        Key driver and team changes between seasons.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {offSeasonActivity.length > 0 ? (
                         <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
-                            {offSeasonActivity.map((activity, i) => {
+                            {transferActivity.map((activity, i) => {
                                 return (
                                     <li key={i} className="flex items-center gap-2">
                                     {activityIcons[activity.type] ?? activityIcons.transfer}
@@ -496,9 +502,6 @@ export function ApexSimulatorClient({
                                 )
                             })}
                         </ul>
-                        ) : (
-                        <p className="text-muted-foreground text-center h-24 flex items-center justify-center">No driver transfers or retirements this off-season.</p>
-                        )}
                     </CardContent>
                 </Card>
             )}
@@ -674,17 +677,16 @@ export function ApexSimulatorClient({
                     </>
                   )}
                 </Button>
-                 {offSeasonActivity.length > 0 && (
+                 {seasonEvents.length > 0 && (
                     <Card className="mt-4">
                         <CardHeader className="p-4">
                             <CardTitle className="flex items-center gap-2 text-base">
-                            <Shuffle /> Last Off-Season
+                            <Shuffle /> Last Off-Season Events
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
-                            {offSeasonActivity.length > 0 ? (
                             <ul className="space-y-2 text-sm max-h-32 overflow-y-auto">
-                                {offSeasonActivity.map((activity, i) => {
+                                {seasonEvents.map((activity, i) => {
                                     return (
                                         <li key={i} className="flex items-center gap-2">
                                         {activityIcons[activity.type] ?? activityIcons.transfer}
@@ -693,9 +695,6 @@ export function ApexSimulatorClient({
                                     )
                                 })}
                             </ul>
-                            ) : (
-                            <p className="text-muted-foreground text-xs text-center p-4">No major events this off-season.</p>
-                            )}
                         </CardContent>
                     </Card>
                 )}
@@ -707,5 +706,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
