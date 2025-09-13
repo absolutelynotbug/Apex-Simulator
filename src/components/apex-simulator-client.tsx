@@ -222,6 +222,8 @@ export function ApexSimulatorClient({
   const handleRunSimulation = async () => {
     setIsLoading(true);
     setSeasonResult(null);
+    setTransferActivity([]);
+    setSeasonEvents([]);
     setCareerStats([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
@@ -328,6 +330,8 @@ export function ApexSimulatorClient({
       setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
+      setSeasonResult(null);
+      setCareerStats([]);
       setSeasonNumber(prev => prev + 1);
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
@@ -433,27 +437,6 @@ export function ApexSimulatorClient({
                 )}
             </Tabs>
           <div className="flex justify-center gap-4">
-            {transferActivity.length > 0 && (
-                <Card>
-                    <CardHeader className="p-4">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                        <Shuffle /> Off-Season Activity
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0">
-                        <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
-                            {transferActivity.map((activity, i) => {
-                                return (
-                                    <li key={i} className="flex items-center gap-2">
-                                    {activityIcons[activity.type] ?? activityIcons.transfer}
-                                    <p>{activity.message}</p>
-                                    </li>
-                                )
-                            })}
-                        </ul>
-                    </CardContent>
-                </Card>
-            )}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -671,6 +654,27 @@ export function ApexSimulatorClient({
                     </>
                   )}
                 </Button>
+                {transferActivity.length > 0 && (
+                    <Card className="mt-4">
+                        <CardHeader className="p-4">
+                            <CardTitle className="flex items-center gap-2 text-base">
+                            <Shuffle /> Off-Season Activity
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0">
+                            <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
+                                {transferActivity.map((activity, i) => {
+                                    return (
+                                        <li key={i} className="flex items-center gap-2">
+                                        {activityIcons[activity.type] ?? activityIcons.transfer}
+                                        <p>{activity.message}</p>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                )}
                  {seasonEvents.length > 0 && (
                     <Card className="mt-4">
                         <CardHeader className="p-4">
@@ -700,5 +704,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
