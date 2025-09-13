@@ -210,7 +210,6 @@ export function ApexSimulatorClient({
   const handleRunSimulation = async () => {
     setIsLoading(true);
     setSeasonResult(null);
-    setOffSeasonActivity([]);
     setCareerStats([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
@@ -227,6 +226,7 @@ export function ApexSimulatorClient({
     try {
       const simResults = await simulateSeason(teams, drivers, races, engineSuppliers, isEngineSupplierEnabled);
       setSeasonResult(simResults);
+      setOffSeasonActivity([]); // Clear old activities when a new season is simulated
     } catch (error) {
       console.error('Simulation failed:', error);
       toast({
@@ -285,7 +285,7 @@ export function ApexSimulatorClient({
   const handleNextSeason = async () => {
     if (!seasonResult) return;
     setIsProcessing(true);
-    setOffSeasonActivity([]);
+    
     try {
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
@@ -486,11 +486,7 @@ export function ApexSimulatorClient({
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {isProcessing && offSeasonActivity.length === 0 ? (
-                        <div className="flex items-center justify-center h-24">
-                            <Loader2 className="mr-2 h-6 w-6 animate-spin" /> Calculating...
-                        </div>
-                        ) : offSeasonActivity.length > 0 ? (
+                        {offSeasonActivity.length > 0 ? (
                         <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
                             {offSeasonActivity.map((activity, i) => {
                                 return (
@@ -679,6 +675,31 @@ export function ApexSimulatorClient({
                     </>
                   )}
                 </Button>
+                 {offSeasonActivity.length > 0 && (
+                    <Card className="mt-4">
+                        <CardHeader className="p-4">
+                            <CardTitle className="flex items-center gap-2 text-base">
+                            <Shuffle /> Last Off-Season
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0">
+                            {offSeasonActivity.length > 0 ? (
+                            <ul className="space-y-2 text-sm max-h-32 overflow-y-auto">
+                                {offSeasonActivity.map((activity, i) => {
+                                    return (
+                                        <li key={i} className="flex items-center gap-2">
+                                        {activityIcons[activity.type] ?? activityIcons.transfer}
+                                        <p>{activity.message}</p>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
+                            ) : (
+                            <p className="text-muted-foreground text-xs text-center p-4">No major events this off-season.</p>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
               </CardContent>
             </Card>
           </div>
