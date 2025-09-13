@@ -226,7 +226,6 @@ export function ApexSimulatorClient({
     try {
       const simResults = await simulateSeason(teams, drivers, races, engineSuppliers, isEngineSupplierEnabled);
       setSeasonResult(simResults);
-      setOffSeasonActivity([]); // Clear old activities when a new season is simulated
     } catch (error) {
       console.error('Simulation failed:', error);
       toast({
