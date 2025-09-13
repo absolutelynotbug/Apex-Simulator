@@ -332,13 +332,13 @@ export function ApexSimulatorClient({
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
       
-      setSeasonResult(null);
+      setSeasonResult(null); // Clear the results to go back to config screen
       setCareerStats([]);
       
       toast({
-        title: 'Welcome to the new Season!',
+        title: `Ready for Season ${seasonNumber + 1}!`,
         description:
-          "Driver rosters, team ratings, and engine performance have been updated.",
+          "Rosters and ratings have been updated. Configure the grid and simulate again.",
       });
 
     } catch (error) {
