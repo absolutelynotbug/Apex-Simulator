@@ -222,8 +222,6 @@ export function ApexSimulatorClient({
   const handleRunSimulation = async () => {
     setIsLoading(true);
     setSeasonResult(null);
-    setTransferActivity([]);
-    setSeasonEvents([]);
     setCareerStats([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
@@ -330,11 +328,13 @@ export function ApexSimulatorClient({
       setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
-      setSeasonResult(null);
-      setCareerStats([]);
       setSeasonNumber(prev => prev + 1);
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
+      
+      // Clear the results to go back to the config screen
+      setSeasonResult(null);
+      setCareerStats([]);
       
       toast({
         title: `Ready for Season ${seasonNumber + 1}!`,
