@@ -446,10 +446,7 @@ async function handleDriverTransfers(
   if (isCareerModeEnabled && playerDriver) {
       const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
       
-      // Check if player's contract is up OR they are a free agent
-      const canReceiveOffers = (isContractsEnabled && playerDriver.seasonsRemaining === 0) || playerDriver.teamId === null;
-
-      if (playerStanding && canReceiveOffers) {
+      if (playerStanding) {
           const playerTeam = teams.find(pt => pt.id === playerDriver.teamId)
           const eligibleTeams = teams
               .filter(t => t.id !== playerDriver.teamId) // Not their current team
