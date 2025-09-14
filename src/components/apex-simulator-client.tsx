@@ -13,6 +13,7 @@ import type {
   Preset,
   DriverCareerStats,
   EngineSupplier,
+  TeamOffer,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -56,6 +57,9 @@ import {
   FileText,
   AlertTriangle,
   Sparkles,
+  Handshake,
+  UserCircle,
+  X,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -83,6 +87,7 @@ const activityIcons = {
   retirement: <TrendingDown size={14} className="text-destructive" />,
   promotion: <ArrowUp size={14} className="text-green-400" />,
   contract: <FileText size={14} className="text-rose-400" />,
+  offer: <Handshake size={14} className="text-blue-400" />,
   engine: <Zap size={14} className="text-yellow-400" />,
   breakthrough: <Sparkles size={14} className="text-cyan-400" />,
   issue: <AlertTriangle size={14} className="text-amber-500" />,
@@ -105,6 +110,7 @@ export function ApexSimulatorClient({
   const [isProcessing, setIsProcessing] = useState(false);
   const [transferActivity, setTransferActivity] = useState<OffSeasonActivity[]>([]);
   const [seasonEvents, setSeasonEvents] = useState<OffSeasonActivity[]>([]);
+  const [playerOffers, setPlayerOffers] = useState<TeamOffer[]>([]);
   const [selectedRegulation, setSelectedRegulation] = useState<string>(
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
@@ -118,6 +124,7 @@ export function ApexSimulatorClient({
   const [isEngineSupplierEnabled, setIsEngineSupplierEnabled] = useState(true);
   const [isContractsEnabled, setIsContractsEnabled] = useState(true);
   const [isSeasonEventsEnabled, setIsSeasonEventsEnabled] = useState(true);
+  const [isCareerModeEnabled, setIsCareerModeEnabled] = useState(false);
   
   const { toast } = useToast();
   
@@ -130,7 +137,7 @@ export function ApexSimulatorClient({
            const regulation = regulationChanges.find(
             (r) => r.value === selectedRegulation
           )!;
-          const { offSeasonActivities } = await advanceToNextSeason(
+          const { offSeasonActivities, playerOffers } = await advanceToNextSeason(
             drivers,
             teams,
             engineSuppliers,
@@ -140,10 +147,12 @@ export function ApexSimulatorClient({
             isAffiliationEnabled,
             isContractsEnabled,
             isSeasonEventsEnabled,
+            isCareerModeEnabled,
           );
           // Only update activities, not the driver/team data itself until user confirms
           setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
           setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
+          setPlayerOffers(playerOffers ?? []);
         } catch (error) {
            console.error('Failed to recalculate off-season:', error);
         } finally {
@@ -265,6 +274,7 @@ export function ApexSimulatorClient({
     setSeasonEvents([]);
     setCareerStats([]);
     setHasAdvanced(false);
+    setPlayerOffers([]);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -275,6 +285,15 @@ export function ApexSimulatorClient({
       });
       setIsLoading(false);
       return;
+    }
+     if(isCareerModeEnabled && !drivers.some(d => d.isPlayer)) {
+        toast({
+            title: 'Career Mode Error',
+            description: 'Please select a player driver in the drivers tab before starting.',
+            variant: 'destructive',
+        });
+        setIsLoading(false);
+        return;
     }
 
     try {
@@ -300,6 +319,7 @@ export function ApexSimulatorClient({
      setSeasonEvents([]);
      setCareerStats([]);
      setHasAdvanced(false);
+     setPlayerOffers([]);
      
      try {
        const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(
@@ -345,7 +365,7 @@ export function ApexSimulatorClient({
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
-      const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities } = await advanceToNextSeason(
+      const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities, playerOffers } = await advanceToNextSeason(
         drivers,
         teams,
         engineSuppliers,
@@ -355,6 +375,7 @@ export function ApexSimulatorClient({
         isAffiliationEnabled,
         isContractsEnabled,
         isSeasonEventsEnabled,
+        isCareerModeEnabled
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -374,6 +395,7 @@ export function ApexSimulatorClient({
       setSeasonNumber(prev => prev + 1);
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
+      setPlayerOffers(playerOffers ?? []);
       setHasAdvanced(true);
       
       toast({
@@ -400,6 +422,7 @@ export function ApexSimulatorClient({
     setTransferActivity([]);
     setSeasonEvents([]);
     setHasAdvanced(false);
+    setPlayerOffers([]);
   }
 
   const handleResetToDefault = () => {
@@ -409,8 +432,9 @@ export function ApexSimulatorClient({
     setSeasonEvents([]);
     setCareerStats([]);
     setHasAdvanced(false);
+    setPlayerOffers([]);
     setTeams(defaultPreset.teams);
-    setDrivers(defaultPreset.drivers);
+    setDrivers(defaultPreset.drivers.map(d => ({ ...d, isPlayer: false })));
     setEngineSuppliers(defaultPreset.engineSuppliers);
     setSelectedPreset('Current Season');
     setSeasonNumber(1);
@@ -424,7 +448,7 @@ export function ApexSimulatorClient({
     const preset = presets.find(p => p.name === presetName);
     if (preset) {
         setTeams(preset.teams);
-        setDrivers(preset.drivers);
+        setDrivers(preset.drivers.map(d => ({ ...d, isPlayer: false })));
         setEngineSuppliers(preset.engineSuppliers);
         setSelectedPreset(presetName);
         setSeasonResult(null);
@@ -432,6 +456,7 @@ export function ApexSimulatorClient({
         setSeasonEvents([]);
         setCareerStats([]);
         setHasAdvanced(false);
+        setPlayerOffers([]);
         setSeasonNumber(1);
         toast({
             title: `Loaded ${preset.name}`,
@@ -439,6 +464,32 @@ export function ApexSimulatorClient({
         })
     }
   }
+
+  const handleSetPlayer = (driverId: number) => {
+      setDrivers(prev => prev.map(d => ({
+          ...d,
+          isPlayer: d.id === driverId ? !d.isPlayer : false // Toggle for selected, disable for others
+      })));
+  };
+
+  const handleAcceptOffer = (teamId: number) => {
+    const playerDriver = drivers.find(d => d.isPlayer);
+    if (!playerDriver) return;
+
+    handleDriverTeamChange(playerDriver.id, teamId);
+    
+    // Auto-reject other offers and clear
+    setPlayerOffers([]);
+
+    const acceptedTeam = teams.find(t => t.id === teamId);
+    toast({
+        title: "Contract Signed!",
+        description: `You will be driving for ${acceptedTeam?.name} next season.`,
+    })
+
+    // Proceed to config screen
+    handleProceedToConfig();
+  };
   
   const ResultsView = () => {
     if (!seasonResult) return null;
@@ -470,6 +521,7 @@ export function ApexSimulatorClient({
                 <DriverStandingsTable
                     standings={seasonResult.driverStandings}
                     teams={teams}
+                    drivers={drivers}
                     onDriverTeamChange={handleDriverTeamChange}
                     onStandingsChange={handleStandingsChange}
                 />
@@ -544,6 +596,34 @@ export function ApexSimulatorClient({
                 </div>
               </CardContent>
             </Card>
+            {playerOffers.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                            <Handshake /> Contract Offers
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className='space-y-3'>
+                        {playerOffers.map(offer => (
+                            <div key={offer.teamId} className="border rounded-lg p-3 space-y-2">
+                                <div className="flex items-center gap-2 font-semibold">
+                                    <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: offer.teamColor }} />
+                                    <span>{offer.teamName}</span>
+                                </div>
+                                <p className="text-sm text-muted-foreground italic">"{offer.message}"</p>
+                                <Button size="sm" className="w-full" onClick={() => handleAcceptOffer(offer.teamId)}>Accept Offer</Button>
+                            </div>
+                        ))}
+                         <Button size="sm" variant="ghost" className="w-full" onClick={() => {
+                             setPlayerOffers([]); 
+                             toast({ description: "You have rejected all offers." });
+                             handleProceedToConfig();
+                         }}>
+                            <X className="mr-2" /> Reject All Offers
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
             {transferActivity.length > 0 && (
                 <Card>
                     <CardHeader>
@@ -607,7 +687,8 @@ export function ApexSimulatorClient({
         </div>
          <div className="flex items-center gap-2">
           <div className="flex flex-col items-end">
-            <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
+             <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
+                {isCareerModeEnabled && drivers.some(d => d.isPlayer) && <UserCircle size={18} className='text-blue-400'/>}
                 <Calendar size={18} />
                 <span>Season: {seasonNumber}</span>
             </div>
@@ -627,6 +708,8 @@ export function ApexSimulatorClient({
             onContractsEnabledChange={setIsContractsEnabled}
             isSeasonEventsEnabled={isSeasonEventsEnabled}
             onSeasonEventsEnabledChange={setIsSeasonEventsEnabled}
+            isCareerModeEnabled={isCareerModeEnabled}
+            onCareerModeEnabledChange={setIsCareerModeEnabled}
           />
         </div>
       </header>
@@ -698,6 +781,8 @@ export function ApexSimulatorClient({
                       onAddDriver={handleAddDriver}
                       onBulkAddDrivers={handleBulkAddDrivers}
                       isContractsEnabled={isContractsEnabled}
+                      isCareerModeEnabled={isCareerModeEnabled}
+                      onSetPlayer={handleSetPlayer}
                     />
                   </TabsContent>
                    <TabsContent value="engines" className="mt-6">
@@ -744,7 +829,7 @@ export function ApexSimulatorClient({
                   variant="secondary"
                   className="w-full text-lg"
                   onClick={handleMultiSeasonSimulation}
-                  disabled={isLoading}
+                  disabled={isLoading || isCareerModeEnabled}
                 >
                   {isLoading ? (
                     <>

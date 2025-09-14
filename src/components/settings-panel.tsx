@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2, Zap, FileText, Sparkles } from 'lucide-react';
+import { Settings, Trophy, Link2, Zap, FileText, Sparkles, UserCircle } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 
@@ -24,6 +24,8 @@ interface SettingsPanelProps {
     onContractsEnabledChange: (enabled: boolean) => void;
     isSeasonEventsEnabled: boolean;
     onSeasonEventsEnabledChange: (enabled: boolean) => void;
+    isCareerModeEnabled: boolean;
+    onCareerModeEnabledChange: (enabled: boolean) => void;
 }
 
 export function SettingsPanel({
@@ -37,6 +39,8 @@ export function SettingsPanel({
   onContractsEnabledChange,
   isSeasonEventsEnabled,
   onSeasonEventsEnabledChange,
+  isCareerModeEnabled,
+  onCareerModeEnabledChange,
 }: SettingsPanelProps) {
   return (
     <Sheet>
@@ -54,6 +58,22 @@ export function SettingsPanel({
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-4 py-4">
+           <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="career-mode" className='flex items-center gap-2'>
+                    <UserCircle size={16} className='text-blue-400' />
+                    Career Mode
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Play as a driver and receive contract offers.
+                </p>
+            </div>
+            <Switch
+              id="career-mode"
+              checked={isCareerModeEnabled}
+              onCheckedChange={onCareerModeEnabledChange}
+            />
+          </div>
            <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
             <div className='space-y-0.5'>
                 <Label htmlFor="season-events" className='flex items-center gap-2'>

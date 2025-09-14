@@ -1,7 +1,7 @@
-import type { DriverStanding, Team } from '@/lib/types';
+import type { DriverStanding, Team, Driver } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Trophy } from 'lucide-react';
+import { Trophy, UserCircle } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,11 +16,12 @@ import { cn } from '@/lib/utils';
 interface DriverStandingsTableProps {
   standings: DriverStanding[];
   teams: Team[];
+  drivers: Driver[];
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
   onStandingsChange: (newStandings: DriverStanding[], reSort?: boolean) => void;
 }
 
-export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onStandingsChange }: DriverStandingsTableProps) {
+export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamChange, onStandingsChange }: DriverStandingsTableProps) {
   
   const handlePositionSwap = (index1: number, index2: number) => {
     if (index1 < 0 || index1 >= standings.length || index2 < 0 || index2 >= standings.length) {
@@ -84,6 +85,7 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
           <TableBody>
             {standings.map((s, index) => {
               const currentTeam = teams.find(t => t.name === s.teamName);
+              const driver = drivers.find(d => d.id === s.driverId);
               return (
                 <TableRow key={s.driverId}>
                   <TableCell className="font-bold text-center text-lg flex items-center justify-center gap-2">
@@ -93,7 +95,10 @@ export function DriverStandingsTable({ standings, teams, onDriverTeamChange, onS
                       <button onClick={() => handlePositionSwap(index, index + 1)} disabled={index === standings.length - 1} className='disabled:opacity-25'><ArrowUpDown size={12} className='rotate-90'/></button>
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium">{s.driverName}</TableCell>
+                  <TableCell className="font-medium flex items-center gap-2">
+                    {driver?.isPlayer && <UserCircle size={16} className="text-blue-400" />}
+                    {s.driverName}
+                  </TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

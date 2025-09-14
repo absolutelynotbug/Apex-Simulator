@@ -38,6 +38,7 @@ export async function advanceToNextSeason(
   isAffiliationEnabled: boolean,
   isContractsEnabled: boolean,
   isSeasonEventsEnabled: boolean,
+  isCareerModeEnabled: boolean,
 ): Promise<OffSeasonResult> {
   const result = await runOffSeason(
     seasonResult,
@@ -48,7 +49,8 @@ export async function advanceToNextSeason(
     isPrestigeEnabled,
     isAffiliationEnabled,
     isContractsEnabled,
-    isSeasonEventsEnabled
+    isSeasonEventsEnabled,
+    isCareerModeEnabled,
   );
   return result;
 }
@@ -117,7 +119,8 @@ export async function simulateMultipleSeasons(
       isPrestigeEnabled,
       isAffiliationEnabled,
       isContractsEnabled,
-      isSeasonEventsEnabled
+      isSeasonEventsEnabled,
+      false // Career mode is disabled for multi-season sim
     );
     
     // 4. Update state for the next season

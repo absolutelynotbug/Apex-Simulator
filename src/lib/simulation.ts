@@ -13,6 +13,7 @@ import type {
   EngineSupplier,
   OffSeasonActivity,
   OffSeasonResult,
+  TeamOffer,
 } from './types';
 
 const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -209,6 +210,8 @@ async function handleRetirementsAndAging(currentDrivers: Driver[]): Promise<{
   }));
   
   const remainingDrivers = agedDrivers.filter(driver => {
+      if (driver.isPlayer) return true; // Player doesn't auto-retire
+
       let retirementProb = 0;
       if (driver.age >= 40) {
           retirementProb = 0.40 + (driver.age - 40) * 0.1; // 40% at 40, increases by 10% each year
@@ -241,15 +244,19 @@ async function handleDriverTransfers(
   isPrestigeEnabled: boolean,
   isAffiliationEnabled: boolean,
   isContractsEnabled: boolean,
+  isCareerModeEnabled: boolean,
 ): Promise<{
   updatedDrivers: Driver[];
   transfers: DriverTransfer[];
   contractActivities: OffSeasonActivity[];
+  playerOffers: TeamOffer[];
 }> {
   const preTransferDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   let updatedDrivers = JSON.parse(JSON.stringify(currentDrivers)) as Driver[];
   const transfers: DriverTransfer[] = [];
   const contractActivities: OffSeasonActivity[] = [];
+  let playerOffers: TeamOffer[] = [];
+  const playerDriver = updatedDrivers.find(d => d.isPlayer);
 
   const getDriversInTeam = (teamId: number) => updatedDrivers.filter(d => d.teamId === teamId);
 
@@ -268,6 +275,14 @@ async function handleDriverTransfers(
     const formAdjustedRating = driver.rating + positionBonus + winBonus;
     return Math.max(1, Math.min(10, formAdjustedRating)); // Clamp between 1 and 10
   };
+
+  // In career mode, the player becomes a free agent if their contract is up
+  if (isCareerModeEnabled && playerDriver && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
+      const playerIndex = updatedDrivers.findIndex(d => d.id === playerDriver.id);
+      if (playerIndex !== -1) {
+          updatedDrivers[playerIndex].teamId = null;
+      }
+  }
   
   // Free agents are drivers whose contract is up OR they have no team
   let freeAgents = updatedDrivers.filter(d => (isContractsEnabled && d.seasonsRemaining === 0) || d.teamId === null)
@@ -294,7 +309,7 @@ async function handleDriverTransfers(
     return true;
   };
   
-  // --- AFFILIATION PROMOTIONS ---
+  // --- AFFILIATION PROMOTIONS (Skip if player is involved) ---
   if (isAffiliationEnabled) {
       for (const seniorTeam of teams.filter(t => !t.seniorTeamId)) {
           const juniorTeams = teams.filter(t => t.seniorTeamId === seniorTeam.id);
@@ -308,6 +323,10 @@ async function handleDriverTransfers(
           const worstSeniorDriver = seniorTeamDrivers[0];
           const bestJuniorDriver = juniorTeamDrivers[0];
           
+          if (isCareerModeEnabled && (worstSeniorDriver.isPlayer || bestJuniorDriver.isPlayer)) {
+              continue;
+          }
+
           if (isContractsEnabled && (worstSeniorDriver.seasonsRemaining > 0 || bestJuniorDriver.seasonsRemaining > 0)) {
               continue; // Can't promote if one of them is in a contract
           }
@@ -329,7 +348,7 @@ async function handleDriverTransfers(
 
   // RENEW/REPLACE existing contracts
   if (isContractsEnabled) {
-      const driversWithExpiredContracts = [...updatedDrivers.filter(d => d.seasonsRemaining === 0 && d.teamId !== null && !lockedDrivers.some(ld => ld.id === d.id))];
+      const driversWithExpiredContracts = [...updatedDrivers.filter(d => !d.isPlayer && d.seasonsRemaining === 0 && d.teamId !== null && !lockedDrivers.some(ld => ld.id === d.id))];
 
       for (const driver of driversWithExpiredContracts) {
          const driverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
@@ -416,7 +435,7 @@ async function handleDriverTransfers(
   }
 
   // Update free agents list after renewals/replacements
-  freeAgents = updatedDrivers.filter(d => d.teamId === null && !lockedDrivers.some(ld => ld.id === d.id))
+  freeAgents = updatedDrivers.filter(d => d.teamId === null && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id))
     .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
 
   // Identify teams with open seats
@@ -427,9 +446,44 @@ async function handleDriverTransfers(
     }
   });
   
-  const teamsWithOpenSeats = teams
+  let teamsWithOpenSeats = teams
     .filter(t => (teamDriverCounts[t.id] || 0) < 2)
     .sort((a,b) => (isPrestigeEnabled ? (b.prestige - a.prestige) : (b.performanceRating - a.performanceRating)));
+
+  // --- CAREER MODE OFFERS ---
+  if (isCareerModeEnabled && playerDriver) {
+      const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
+      if (playerStanding) {
+          const eligibleTeams = teams
+              .filter(t => t.id !== playerDriver.teamId) // Not their current team
+              .filter(t => { // Prestige logic
+                  const prestigeDiff = t.prestige - (teams.find(pt => pt.id === playerDriver.teamId)?.prestige ?? 4);
+                  if (playerStanding.position <= 3) return prestigeDiff >= -1; // Top 3 can get offers from slightly worse teams
+                  if (playerStanding.position <= 10) return prestigeDiff > 0; // Top 10 needs a better team
+                  return prestigeDiff > 1.5; // Others need a much better team
+              })
+              .sort((a, b) => b.prestige - a.prestige);
+
+          const offers: TeamOffer[] = [];
+          for (const team of eligibleTeams) {
+              if (offers.length >= 2) break; // Max 2 offers
+              
+              const chance = 0.2 + ((10 - playerStanding.position) * 0.05) + ((team.prestige - 5) * 0.05);
+              if (Math.random() < chance) {
+                  offers.push({
+                      teamId: team.id,
+                      teamName: team.name,
+                      teamColor: team.color,
+                      message: `Impressed by your P${playerStanding.position} finish, we'd like to offer you a seat.`
+                  });
+              }
+          }
+          playerOffers = offers;
+          // Temporarily remove player from free agents so they don't get auto-assigned
+          freeAgents = freeAgents.filter(d => !d.isPlayer);
+      }
+  }
+
 
   // Fill any remaining open seats with best available free agents
   for (const team of teamsWithOpenSeats) {
@@ -473,9 +527,9 @@ async function handleDriverTransfers(
      }
   }
 
-  // --- INTER-TEAM TRANSFERS (Prestige-based for drivers out of contract) ---
+  // --- INTER-TEAM TRANSFERS (Prestige-based for drivers out of contract, skip if player involved) ---
   if(isPrestigeEnabled){
-    const outOfContractDrivers = updatedDrivers.filter(d => (isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null) && d.teamId && !lockedDrivers.some(ld => ld.id === d.id));
+    const outOfContractDrivers = updatedDrivers.filter(d => (isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null) && d.teamId && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id));
 
     const topTeams = teams.filter(t => t.prestige > 7.5 && !t.seniorTeamId).sort((a,b) => b.prestige - a.prestige);
     const midTeams = teams.filter(t => t.prestige >= 5 && t.prestige <= 7.5);
@@ -499,7 +553,7 @@ async function handleDriverTransfers(
     }
   }
 
-  return { updatedDrivers, transfers, contractActivities };
+  return { updatedDrivers, transfers, contractActivities, playerOffers };
 }
 
 
@@ -699,7 +753,8 @@ export async function runOffSeason(
   isPrestigeEnabled: boolean,
   isAffiliationEnabled: boolean,
   isContractsEnabled: boolean,
-  isSeasonEventsEnabled: boolean
+  isSeasonEventsEnabled: boolean,
+  isCareerModeEnabled: boolean,
 ): Promise<OffSeasonResult> {
   let allOffSeasonActivities: OffSeasonActivity[] = [];
 
@@ -713,13 +768,14 @@ export async function runOffSeason(
   allOffSeasonActivities.push(...retirementActivities);
 
   // 2. Handle transfers
-  const { updatedDrivers, transfers, contractActivities } = await handleDriverTransfers(
+  const { updatedDrivers, transfers, contractActivities, playerOffers } = await handleDriverTransfers(
     seasonResult,
     agedDrivers,
     currentTeams,
     isPrestigeEnabled,
     isAffiliationEnabled,
-    isContractsEnabled
+    isContractsEnabled,
+    isCareerModeEnabled,
   );
   allOffSeasonActivities.push(...contractActivities);
 
@@ -757,5 +813,6 @@ export async function runOffSeason(
     newTeams,
     newEngineSuppliers,
     offSeasonActivities: allOffSeasonActivities,
+    playerOffers,
   };
 }

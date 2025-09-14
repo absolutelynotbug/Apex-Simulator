@@ -6,6 +6,7 @@ export interface Driver {
   age: number;
   contractDuration: number; // 1-3 seasons
   seasonsRemaining: number;
+  isPlayer?: boolean;
 }
 
 export interface EngineSupplier {
@@ -84,8 +85,15 @@ export interface DriverTransfer {
   replacementFor?: string;
 }
 
+export interface TeamOffer {
+    teamId: number;
+    teamName: string;
+    teamColor: string;
+    message: string;
+}
+
 export interface OffSeasonActivity {
-  type: 'transfer' | 'retirement' | 'promotion' | 'contract' | 'engine' | 'breakthrough' | 'issue';
+  type: 'transfer' | 'retirement' | 'promotion' | 'contract' | 'engine' | 'breakthrough' | 'issue' | 'offer';
   message: string;
   driverName?: string; // Can be optional for engine activities
 }
@@ -95,6 +103,7 @@ export interface OffSeasonResult {
   newTeams: Team[];
   newEngineSuppliers: EngineSupplier[];
   offSeasonActivities: OffSeasonActivity[];
+  playerOffers?: TeamOffer[];
 }
 
 

@@ -7,7 +7,7 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
-import { UserPlus, Users, FileUp, FileText } from 'lucide-react';
+import { UserPlus, Users, FileUp, FileText, UserCircle } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useState, useEffect, useRef } from 'react';
 import {
@@ -20,6 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from '../ui/input';
+import { cn } from '@/lib/utils';
 
 
 interface DriverEditorProps {
@@ -30,6 +31,8 @@ interface DriverEditorProps {
   onAddDriver: (name: string, age: number, rating: number) => void;
   onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => void;
   isContractsEnabled: boolean;
+  isCareerModeEnabled: boolean;
+  onSetPlayer: (driverId: number) => void;
 }
 
 export function DriverEditor({ 
@@ -39,7 +42,9 @@ export function DriverEditor({
     onDriverTeamChange, 
     onAddDriver, 
     onBulkAddDrivers,
-    isContractsEnabled
+    isContractsEnabled,
+    isCareerModeEnabled,
+    onSetPlayer,
 }: DriverEditorProps) {
     const [newDriverName, setNewDriverName] = useState('');
     const [newDriverAge, setNewDriverAge] = useState(20);
@@ -107,7 +112,7 @@ export function DriverEditor({
         }, [driver.rating]);
 
         return (
-             <Card key={driver.id} className="bg-card/80 border-border/60 flex flex-col">
+             <Card key={driver.id} className={cn("bg-card/80 border-border/60 flex flex-col", driver.isPlayer && "border-blue-400 ring-2 ring-blue-400")}>
                 <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                 {team ? (
@@ -117,6 +122,11 @@ export function DriverEditor({
                   />
                 ) : <div className='w-2 h-6 rounded-sm bg-muted'/> }
                   <span className="flex-grow">{driver.name}</span>
+                   {isCareerModeEnabled && (
+                    <Button variant={driver.isPlayer ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={() => onSetPlayer(driver.id)}>
+                        <UserCircle className={cn(driver.isPlayer ? "text-blue-400" : "text-muted-foreground")} />
+                    </Button>
+                  )}
                   {!team && <Badge variant="secondary">Free Agent</Badge>}
                 </CardTitle>
                 <CardDescription>
