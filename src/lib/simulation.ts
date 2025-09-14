@@ -275,14 +275,6 @@ async function handleDriverTransfers(
     const formAdjustedRating = driver.rating + positionBonus + winBonus;
     return Math.max(1, Math.min(10, formAdjustedRating)); // Clamp between 1 and 10
   };
-
-  // In career mode, the player becomes a free agent if their contract is up
-  if (isCareerModeEnabled && playerDriver && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
-      const playerIndex = updatedDrivers.findIndex(d => d.id === playerDriver.id);
-      if (playerIndex !== -1) {
-          updatedDrivers[playerIndex].teamId = null;
-      }
-  }
   
   // Free agents are drivers whose contract is up OR they have no team
   let freeAgents = updatedDrivers.filter(d => (isContractsEnabled && d.seasonsRemaining === 0) || d.teamId === null)
@@ -454,10 +446,11 @@ async function handleDriverTransfers(
   if (isCareerModeEnabled && playerDriver) {
       const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
       if (playerStanding) {
+          const playerTeam = teams.find(pt => pt.id === playerDriver.teamId)
           const eligibleTeams = teams
               .filter(t => t.id !== playerDriver.teamId) // Not their current team
               .filter(t => { // Prestige logic
-                  const prestigeDiff = t.prestige - (teams.find(pt => pt.id === playerDriver.teamId)?.prestige ?? 4);
+                  const prestigeDiff = t.prestige - (playerTeam?.prestige ?? 4);
                   if (playerStanding.position <= 3) return prestigeDiff >= -1; // Top 3 can get offers from slightly worse teams
                   if (playerStanding.position <= 10) return prestigeDiff > 0; // Top 10 needs a better team
                   return prestigeDiff > 1.5; // Others need a much better team
