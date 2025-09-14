@@ -31,7 +31,7 @@ export function RaceRecaps({ results }: RaceRecapsProps) {
                                 <CardDescription>Podium: {result.podium.join(', ')}</CardDescription>
                             </CardHeader>
                             <CardContent className="flex-grow flex flex-col justify-between">
-                                <p className="text-muted-foreground italic">"{result.narrative}"</p>
+                                <p className="text-muted-foreground italic text-sm">"{result.narrative}"</p>
                                 <p className="text-xs text-muted-foreground/50 mt-4 flex items-center gap-1"><Bot size={14}/> AI Generated Narrative</p>
                             </CardContent>
                         </Card>
@@ -45,3 +45,5 @@ export function RaceRecaps({ results }: RaceRecapsProps) {
     </div>
   );
 }
+
+    

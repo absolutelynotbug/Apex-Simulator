@@ -67,6 +67,7 @@ import {
 } from '@/components/ui/select';
 import { CareerStatsTable } from './career-stats-table';
 import { SettingsPanel } from './settings-panel';
+import { cn } from '@/lib/utils';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -485,34 +486,38 @@ export function ApexSimulatorClient({
                     </TabsContent>
                 )}
             </Tabs>
-          <div className="flex justify-center gap-4 mt-6">
-            <Card>
-              <CardHeader>
+          <div className="flex justify-center items-start gap-4 mt-6">
+            <Card className={cn(hasAdvanced && 'w-96')}>
+               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Wrench /> Next Season Setup
                 </CardTitle>
-                <CardDescription>
-                  Choose regulation changes, then advance to the next season or reset.
-                </CardDescription>
+                {!hasAdvanced && (
+                    <CardDescription>
+                      Choose regulation changes, then advance to the next season or reset.
+                    </CardDescription>
+                )}
               </CardHeader>
               <CardContent className="space-y-4">
-                <Select
-                  value={selectedRegulation}
-                  onValueChange={setSelectedRegulation}
-                  disabled={hasAdvanced}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Regulation Change" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {regulationChanges.map((r) => (
-                      <SelectItem key={r.value} value={r.value}>
-                        {r.label} Regulations
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex gap-2 w-full">
+                {!hasAdvanced && (
+                    <Select
+                        value={selectedRegulation}
+                        onValueChange={setSelectedRegulation}
+                        disabled={hasAdvanced}
+                    >
+                        <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Regulation Change" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {regulationChanges.map((r) => (
+                            <SelectItem key={r.value} value={r.value}>
+                                {r.label} Regulations
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+                <div className={cn("flex w-full", hasAdvanced ? "flex-col gap-2" : "gap-2")}>
                 {hasAdvanced ? (
                      <Button onClick={handleProceedToConfig} className="w-full">
                         Continue to Season {seasonNumber}
@@ -564,7 +569,7 @@ export function ApexSimulatorClient({
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
-                        <Shuffle /> Season Events
+                        <Sparkles /> Season Events
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -761,3 +766,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
