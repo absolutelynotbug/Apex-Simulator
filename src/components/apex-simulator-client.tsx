@@ -597,7 +597,7 @@ export function ApexSimulatorClient({
               </CardContent>
             </Card>
             
-            {playerOffers.length > 0 && (
+            {hasAdvanced && playerOffers.length > 0 && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -626,7 +626,7 @@ export function ApexSimulatorClient({
                 </Card>
             )}
 
-            {transferActivity.length > 0 && (
+            {hasAdvanced && transferActivity.length > 0 && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -647,7 +647,7 @@ export function ApexSimulatorClient({
                     </CardContent>
                 </Card>
             )}
-             {seasonEvents.length > 0 && (
+             {hasAdvanced && seasonEvents.length > 0 && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -853,5 +853,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    

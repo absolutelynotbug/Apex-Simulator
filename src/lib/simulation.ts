@@ -445,11 +445,16 @@ async function handleDriverTransfers(
   // --- CAREER MODE OFFERS ---
   if (isCareerModeEnabled && playerDriver) {
       const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
-      if (playerStanding) {
+      
+      // Check if player's contract is up OR they are a free agent
+      const canReceiveOffers = (isContractsEnabled && playerDriver.seasonsRemaining === 0) || playerDriver.teamId === null;
+
+      if (playerStanding && canReceiveOffers) {
           const playerTeam = teams.find(pt => pt.id === playerDriver.teamId)
           const eligibleTeams = teams
               .filter(t => t.id !== playerDriver.teamId) // Not their current team
               .filter(t => { // Prestige logic
+                  if (!isPrestigeEnabled) return true;
                   const prestigeDiff = t.prestige - (playerTeam?.prestige ?? 4);
                   if (playerStanding.position <= 3) return prestigeDiff >= -1; // Top 3 can get offers from slightly worse teams
                   if (playerStanding.position <= 10) return prestigeDiff > 0; // Top 10 needs a better team
