@@ -596,6 +596,7 @@ export function ApexSimulatorClient({
                 </div>
               </CardContent>
             </Card>
+            
             {playerOffers.length > 0 && (
                 <Card>
                     <CardHeader>
@@ -624,6 +625,7 @@ export function ApexSimulatorClient({
                     </CardContent>
                 </Card>
             )}
+
             {transferActivity.length > 0 && (
                 <Card>
                     <CardHeader>
@@ -851,3 +853,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
