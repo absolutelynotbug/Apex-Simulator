@@ -119,6 +119,43 @@ export function ApexSimulatorClient({
   const [isSeasonEventsEnabled, setIsSeasonEventsEnabled] = useState(true);
   
   const { toast } = useToast();
+  
+  // Effect to recalculate off-season when standings change after advancing
+  useEffect(() => {
+    if (hasAdvanced && seasonResult) {
+      const recalculate = async () => {
+        setIsProcessing(true);
+        try {
+           const regulation = regulationChanges.find(
+            (r) => r.value === selectedRegulation
+          )!;
+          const { offSeasonActivities } = await advanceToNextSeason(
+            drivers,
+            teams,
+            engineSuppliers,
+            regulation,
+            seasonResult,
+            isPrestigeEnabled,
+            isAffiliationEnabled,
+            isContractsEnabled,
+            isSeasonEventsEnabled,
+          );
+          // Only update activities, not the driver/team data itself until user confirms
+          setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
+          setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
+        } catch (error) {
+           console.error('Failed to recalculate off-season:', error);
+        } finally {
+            setIsProcessing(false);
+        }
+      };
+      // Use a debounce to avoid rapid-fire recalculations
+      const debounce = setTimeout(recalculate, 500);
+      return () => clearTimeout(debounce);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonResult?.driverStandings]);
+
 
   const handleAddDriver = (name: string, age: number, rating: number) => {
     const newDriver: Driver = {
@@ -724,5 +761,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
