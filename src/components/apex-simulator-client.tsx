@@ -142,8 +142,8 @@ export function ApexSimulatorClient({
             isSeasonEventsEnabled,
           );
           // Only update activities, not the driver/team data itself until user confirms
-          setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
-          setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
+          setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
+          setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
         } catch (error) {
            console.error('Failed to recalculate off-season:', error);
         } finally {
@@ -372,8 +372,8 @@ export function ApexSimulatorClient({
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
       setSeasonNumber(prev => prev + 1);
-      setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
-      setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
+      setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
+      setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
       setHasAdvanced(true);
       
       toast({
@@ -766,5 +766,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
