@@ -109,6 +109,7 @@ export function ApexSimulatorClient({
   );
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
+  const [hasAdvanced, setHasAdvanced] = useState(false);
   
   // Settings state
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
@@ -222,9 +223,10 @@ export function ApexSimulatorClient({
   const handleRunSimulation = async () => {
     setIsLoading(true);
     setSeasonResult(null);
-    setCareerStats([]);
     setTransferActivity([]);
     setSeasonEvents([]);
+    setCareerStats([]);
+    setHasAdvanced(false);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -259,6 +261,7 @@ export function ApexSimulatorClient({
      setTransferActivity([]);
      setSeasonEvents([]);
      setCareerStats([]);
+     setHasAdvanced(false);
      
      try {
        const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(
@@ -333,11 +336,12 @@ export function ApexSimulatorClient({
       setSeasonNumber(prev => prev + 1);
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue'));
+      setHasAdvanced(true);
       
       toast({
-        title: `Ready for Season ${seasonNumber + 1}!`,
+        title: `Off-Season Complete!`,
         description:
-          "Rosters and ratings have been updated. Click 'Simulate Season' to continue.",
+          "Rosters and ratings have been updated. Review the changes before continuing.",
       });
 
     } catch (error) {
@@ -352,12 +356,21 @@ export function ApexSimulatorClient({
     }
   };
 
+  const handleProceedToConfig = () => {
+    setSeasonResult(null);
+    setCareerStats([]);
+    setTransferActivity([]);
+    setSeasonEvents([]);
+    setHasAdvanced(false);
+  }
+
   const handleResetToDefault = () => {
     const defaultPreset = presets.find(p => p.name === 'Current Season')!;
     setSeasonResult(null);
     setTransferActivity([]);
     setSeasonEvents([]);
     setCareerStats([]);
+    setHasAdvanced(false);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers);
     setEngineSuppliers(defaultPreset.engineSuppliers);
@@ -380,6 +393,7 @@ export function ApexSimulatorClient({
         setTransferActivity([]);
         setSeasonEvents([]);
         setCareerStats([]);
+        setHasAdvanced(false);
         setSeasonNumber(1);
         toast({
             title: `Loaded ${preset.name}`,
@@ -448,6 +462,7 @@ export function ApexSimulatorClient({
                 <Select
                   value={selectedRegulation}
                   onValueChange={setSelectedRegulation}
+                  disabled={hasAdvanced}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Regulation Change" />
@@ -461,14 +476,21 @@ export function ApexSimulatorClient({
                   </SelectContent>
                 </Select>
                 <div className="flex gap-2 w-full">
-                  <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
-                    {isProcessing ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Repeat className="mr-2 h-4 w-4" />
-                    )}
-                    Advance
-                  </Button>
+                {hasAdvanced ? (
+                     <Button onClick={handleProceedToConfig} className="w-full">
+                        Continue to Season {seasonNumber}
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                ) : (
+                    <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
+                        {isProcessing ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                        <Repeat className="mr-2 h-4 w-4" />
+                        )}
+                        Advance
+                    </Button>
+                )}
                   <Button
                     onClick={handleResetToDefault}
                     variant="outline"
