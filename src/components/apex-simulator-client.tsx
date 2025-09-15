@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -224,17 +225,22 @@ export function ApexSimulatorClient({
     );
   };
 
-  const handleDriverTeamChange = (driverId: number, newTeamId: number | null) => {
+  const handleDriverTeamChange = (driverId: number, newTeamId: number | null, contractLength?: number) => {
     setDrivers((prevDrivers) => {
        const nextDrivers = [...prevDrivers];
        const driverToMoveIndex = nextDrivers.findIndex(d => d.id === driverId);
        if (driverToMoveIndex === -1) return prevDrivers;
        
-       const driverToMove = nextDrivers[driverToMoveIndex];
+       const driverToMove = {...nextDrivers[driverToMoveIndex]};
        const originalTeamId = driverToMove.teamId;
 
+       if (contractLength) {
+         driverToMove.contractDuration = contractLength;
+         driverToMove.seasonsRemaining = contractLength;
+       }
+
        if (newTeamId !== null) {
-          const driversInNewTeam = nextDrivers.filter(d => d.teamId === newTeamId);
+          const driversInNewTeam = nextDrivers.filter(d => d.teamId === newTeamId && d.id !== driverId);
           if (driversInNewTeam.length >= 2) {
              const driverToSwap = driversInNewTeam[0];
              const driverToSwapIndex = nextDrivers.findIndex(d => d.id === driverToSwap.id);
@@ -472,11 +478,11 @@ export function ApexSimulatorClient({
       })));
   };
 
-  const handleAcceptOffer = (teamId: number) => {
+  const handleAcceptOffer = (teamId: number, contractLength: number) => {
     const playerDriver = drivers.find(d => d.isPlayer);
     if (!playerDriver) return;
 
-    handleDriverTeamChange(playerDriver.id, teamId);
+    handleDriverTeamChange(playerDriver.id, teamId, contractLength);
     
     // Auto-reject other offers and clear
     setPlayerOffers([]);
@@ -607,12 +613,15 @@ export function ApexSimulatorClient({
                     <CardContent className='space-y-3'>
                         {playerOffers.map(offer => (
                             <div key={offer.teamId} className="border rounded-lg p-3 space-y-2">
-                                <div className="flex items-center gap-2 font-semibold">
-                                    <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: offer.teamColor }} />
-                                    <span>{offer.teamName}</span>
+                                <div className="flex items-center justify-between font-semibold">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: offer.teamColor }} />
+                                        <span>{offer.teamName}</span>
+                                    </div>
+                                    <Badge variant="secondary">{offer.contractLength} Year Deal</Badge>
                                 </div>
                                 <p className="text-sm text-muted-foreground italic">"{offer.message}"</p>
-                                <Button size="sm" className="w-full" onClick={() => handleAcceptOffer(offer.teamId)}>Accept Offer</Button>
+                                <Button size="sm" className="w-full" onClick={() => handleAcceptOffer(offer.teamId, offer.contractLength)}>Accept Offer</Button>
                             </div>
                         ))}
                          <Button size="sm" variant="ghost" className="w-full" onClick={() => {

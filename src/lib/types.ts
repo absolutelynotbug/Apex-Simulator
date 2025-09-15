@@ -90,6 +90,7 @@ export interface TeamOffer {
     teamName: string;
     teamColor: string;
     message: string;
+    contractLength: number;
 }
 
 export interface OffSeasonActivity {

@@ -448,6 +448,31 @@ async function handleDriverTransfers(
       
       if (playerStanding) {
           const playerTeam = teams.find(pt => pt.id === playerDriver.teamId)
+          const offers: TeamOffer[] = [];
+          
+          // 1. Renewal Offer from current team
+          if (playerTeam) {
+            let renewalChance = 0.5; // Base chance
+            if (playerStanding.position <= 5) renewalChance = 0.95;
+            else if (playerStanding.position <= 10) renewalChance = 0.8;
+            else if (playerStanding.position > 15) renewalChance = 0.2;
+            
+            if (Math.random() < renewalChance) {
+                let contractLength = 1;
+                if (playerStanding.position <= 3) contractLength = 3;
+                else if (playerStanding.position <= 10) contractLength = 2;
+
+                offers.push({
+                    teamId: playerTeam.id,
+                    teamName: `${playerTeam.name} (Renewal)`,
+                    teamColor: playerTeam.color,
+                    message: `We'd like you to stay with us. Here is our offer.`,
+                    contractLength: contractLength
+                });
+            }
+          }
+
+          // 2. Offers from other teams
           const eligibleTeams = teams
               .filter(t => t.id !== playerDriver.teamId) // Not their current team
               .filter(t => { // Prestige logic
@@ -459,17 +484,18 @@ async function handleDriverTransfers(
               })
               .sort((a, b) => b.prestige - a.prestige);
 
-          const offers: TeamOffer[] = [];
           for (const team of eligibleTeams) {
-              if (offers.length >= 2) break; // Max 2 offers
+              if (offers.length >= 3) break; // Max 2 new offers + 1 renewal
               
               const chance = 0.2 + ((10 - playerStanding.position) * 0.05) + ((team.prestige - 5) * 0.05);
               if (Math.random() < chance) {
+                  const contractLength = Math.floor(Math.random() * 3) + 1; // 1-3 years
                   offers.push({
                       teamId: team.id,
                       teamName: team.name,
                       teamColor: team.color,
-                      message: `Impressed by your P${playerStanding.position} finish, we'd like to offer you a seat.`
+                      message: `Impressed by your P${playerStanding.position} finish, we'd like to offer you a seat.`,
+                      contractLength: contractLength,
                   });
               }
           }
