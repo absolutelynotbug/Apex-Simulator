@@ -447,27 +447,43 @@ async function handleDriverTransfers(
       const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
       
       if (playerStanding) {
-          const playerTeam = teams.find(pt => pt.id === playerDriver.teamId)
+          const playerTeam = teams.find(pt => pt.id === playerDriver.teamId);
+          const constructorStanding = playerTeam ? seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id) : null;
           const offers: TeamOffer[] = [];
           
-          // 1. Renewal Offer from current team
-          if (playerTeam) {
-            let renewalChance = 0.5; // Base chance
-            if (playerStanding.position <= 5) renewalChance = 0.95;
-            else if (playerStanding.position <= 10) renewalChance = 0.8;
-            else if (playerStanding.position > 15) renewalChance = 0.2;
+          // 1. Renewal Offer from current team (The "Fired" System)
+          if (playerTeam && constructorStanding) {
+            // Base chance is low, performance is everything
+            let renewalChance = 0.1; 
             
+            // Expected finish is roughly the constructor position * 2. Finishing better is good.
+            const expectedPosition = constructorStanding.position * 2;
+            const performanceDelta = expectedPosition - playerStanding.position;
+
+            if (performanceDelta > 5) renewalChance = 0.95; // Greatly outperformed
+            else if (performanceDelta >= 0) renewalChance = 0.8; // Met or slightly beat expectations
+            else if (performanceDelta > -5) renewalChance = 0.4; // Slightly underperformed
+            else renewalChance = 0.0; // Badly underperformed, you're fired
+
             if (Math.random() < renewalChance) {
                 let contractLength = 1;
-                if (playerStanding.position <= 3) contractLength = 3;
+                if (playerStanding.position <= 3) contractLength = 3; // Champion gets a long-term offer
                 else if (playerStanding.position <= 10) contractLength = 2;
 
                 offers.push({
                     teamId: playerTeam.id,
                     teamName: `${playerTeam.name} (Renewal)`,
                     teamColor: playerTeam.color,
-                    message: `We'd like you to stay with us. Here is our offer.`,
+                    message: `We were pleased with your performance. We'd like you to stay with us.`,
                     contractLength: contractLength
+                });
+            } else {
+                 offers.push({
+                    teamId: playerTeam.id,
+                    teamName: playerTeam.name,
+                    teamColor: playerTeam.color,
+                    message: `Your contract will not be renewed. We wish you the best in the future.`,
+                    contractLength: 0 // Special value to indicate being fired
                 });
             }
           }
@@ -475,7 +491,7 @@ async function handleDriverTransfers(
           // 2. Offers from other teams
           const eligibleTeams = teams
               .filter(t => t.id !== playerDriver.teamId) // Not their current team
-              .filter(t => { // Prestige logic
+              .filter(t => { // Prestige logic for new offers
                   if (!isPrestigeEnabled) return true;
                   const prestigeDiff = t.prestige - (playerTeam?.prestige ?? 4);
                   if (playerStanding.position <= 3) return prestigeDiff >= -1; // Top 3 can get offers from slightly worse teams
@@ -485,9 +501,10 @@ async function handleDriverTransfers(
               .sort((a, b) => b.prestige - a.prestige);
 
           for (const team of eligibleTeams) {
-              if (offers.length >= 3) break; // Max 2 new offers + 1 renewal
+              if (offers.filter(o => o.contractLength > 0).length >= 3) break; // Max 2 new offers + 1 potential renewal
               
-              const chance = 0.2 + ((10 - playerStanding.position) * 0.05) + ((team.prestige - 5) * 0.05);
+              // Chance is higher for better performing players and more prestigious teams
+              const chance = 0.2 + ((21 - playerStanding.position) * 0.02) + ((team.prestige - 5) * 0.05);
               if (Math.random() < chance) {
                   const contractLength = Math.floor(Math.random() * 3) + 1; // 1-3 years
                   offers.push({
@@ -837,3 +854,5 @@ export async function runOffSeason(
     playerOffers,
   };
 }
+
+    

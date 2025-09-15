@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -626,8 +625,12 @@ export function ApexSimulatorClient({
                             </div>
                         ))}
                          <Button size="sm" variant="ghost" className="w-full" onClick={() => {
+                             const playerDriver = drivers.find(d => d.isPlayer);
+                             if (playerDriver) {
+                                handleDriverTeamChange(playerDriver.id, null);
+                             }
                              setPlayerOffers([]); 
-                             toast({ description: "You have rejected all offers." });
+                             toast({ description: "You have rejected all offers and will become a free agent." });
                              handleProceedToConfig();
                          }}>
                             <X className="mr-2" /> Reject All Offers
@@ -863,3 +866,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
