@@ -73,6 +73,7 @@ import {
 import { CareerStatsTable } from './career-stats-table';
 import { SettingsPanel } from './settings-panel';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
