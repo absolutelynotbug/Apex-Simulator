@@ -1,4 +1,5 @@
 
+
 'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
@@ -428,7 +429,7 @@ async function handleDriverTransfers(
   }
   
   // --- CAREER MODE OFFERS ---
-  if (isCareerModeEnabled && playerDriver && playerDriver.teamId) {
+  if (isCareerModeEnabled && playerDriver) {
       const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
       
       if (playerStanding) {
@@ -436,16 +437,16 @@ async function handleDriverTransfers(
           const constructorStanding = playerTeam ? seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id) : null;
           let wasFired = false;
           
-          // 1. Renewal Offer from current team (The "Fired" System)
-          if (playerTeam && constructorStanding) {
-            let renewalChance = 0.1; // Base chance is low, performance is everything
+          // 1. Renewal Offer from current team
+          if (playerTeam && constructorStanding && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
+            let renewalChance = 0.1; 
             const expectedPosition = constructorStanding.position * 2.2 - 2;
             const performanceDelta = expectedPosition - playerStanding.position;
 
-            if (performanceDelta > 5) renewalChance = 0.95; // Greatly outperformed
-            else if (performanceDelta >= 0) renewalChance = 0.8; // Met or slightly beat expectations
-            else if (performanceDelta > -5) renewalChance = 0.4; // Slightly underperformed
-            else renewalChance = 0.0; // Badly underperformed
+            if (performanceDelta > 5) renewalChance = 0.95; 
+            else if (performanceDelta >= 0) renewalChance = 0.8;
+            else if (performanceDelta > -5) renewalChance = 0.4;
+            else renewalChance = 0.0;
 
             if (Math.random() < renewalChance) {
                 let contractLength = 1;
@@ -463,7 +464,7 @@ async function handleDriverTransfers(
                 wasFired = true;
                 const playerIndex = updatedDrivers.findIndex(d => d.id === playerDriver.id);
                 if (playerIndex > -1) {
-                    updatedDrivers[playerIndex].teamId = null; // Player is now a free agent
+                    updatedDrivers[playerIndex].teamId = null;
                     contractActivities.push({
                         type: 'contract',
                         driverName: playerDriver.name,
@@ -473,28 +474,46 @@ async function handleDriverTransfers(
             }
           }
 
-          // 2. Offers from other teams
-          const eligibleTeams = teams.filter(t => t.id !== playerDriver.teamId)
-              .filter(t => {
-                  if (!isPrestigeEnabled) return true;
-                  const prestigeDiff = t.prestige - (playerTeam?.prestige ?? 4);
-                  if (playerStanding.position <= 3) return prestigeDiff >= -1;
-                  if (playerStanding.position <= 10) return prestigeDiff > 0;
-                  return prestigeDiff > 1.5;
-              })
-              .sort((a, b) => b.prestige - a.prestige);
+          // 2. Offers from other teams (Rebalanced Logic)
+          const allOtherTeams = teams.filter(t => t.id !== playerDriver?.teamId);
+          const playerPerfRating = calculateFormAdjustedRating(playerDriver);
 
-          for (const team of eligibleTeams) {
+          for (const team of allOtherTeams) {
               if (playerOffers.filter(o => o.contractLength > 0).length >= 2) break; // Max 2 new offers
+
+              const teamDrivers = getDriversInTeam(team.id);
+              const hasOpenSeat = teamDrivers.length < 2 || teamDrivers.some(d => isContractsEnabled && d.seasonsRemaining === 0);
+              const teamPrestige = team.prestige;
+              const playerPrestige = playerTeam?.prestige ?? 4;
               
-              const chance = 0.2 + ((21 - playerStanding.position) * 0.02) + ((team.prestige - 5) * 0.05);
-              if (Math.random() < chance) {
+              let offerChance = 0.0;
+
+              if (isPrestigeEnabled && teamPrestige > playerPrestige + 1.5) { // Offer from a much better team
+                  const worstTeamDriver = teamDrivers.sort((a,b) => calculateFormAdjustedRating(a) - calculateFormAdjustedRating(b))[0];
+                  const canReplaceDriver = worstTeamDriver && (isContractsEnabled ? worstTeamDriver.seasonsRemaining === 0 : true);
+                  
+                  if ((hasOpenSeat || canReplaceDriver) && playerStanding.position <= 5) {
+                      if (canReplaceDriver && playerPerfRating > calculateFormAdjustedRating(worstTeamDriver) + 1.0) {
+                          offerChance = 0.25; // 25% chance if player is a big upgrade and finished top 5
+                      } else if (hasOpenSeat) {
+                          offerChance = 0.15; // 15% chance if open seat and top 5 finish
+                      }
+                  }
+              } else if (isPrestigeEnabled && Math.abs(teamPrestige - playerPrestige) <= 1.5) { // Offer from a rival/similar team
+                  const positionBonus = (15 - playerStanding.position) * 0.05; // Bonus for finishing P1-P14
+                  offerChance = 0.1 + positionBonus;
+              } else { // Offer from a worse team
+                  const positionPenalty = playerStanding.position * 0.01;
+                  offerChance = 0.2 - positionPenalty; // Higher chance if player did poorly
+              }
+
+              if (Math.random() < offerChance) {
                   const contractLength = Math.floor(Math.random() * 3) + 1;
                   playerOffers.push({
                       teamId: team.id,
                       teamName: team.name,
                       teamColor: team.color,
-                      message: `Impressed by your P${playerStanding.position} finish, we'd like to offer you a seat.`,
+                      message: `Impressed by your season, we'd like to offer you a ${contractLength}-year deal.`,
                       contractLength: contractLength,
                   });
               }
