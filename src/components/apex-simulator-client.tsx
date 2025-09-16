@@ -496,6 +496,9 @@ export function ApexSimulatorClient({
     // Proceed to config screen
     handleProceedToConfig();
   };
+
+  const playerDriver = drivers.find(d => d.isPlayer);
+  const playerWasFired = isCareerModeEnabled && hasAdvanced && playerOffers.length > 0 && !playerOffers.some(o => o.teamId === playerDriver?.teamId);
   
   const ResultsView = () => {
     if (!seasonResult) return null;
@@ -609,6 +612,11 @@ export function ApexSimulatorClient({
                         <CardTitle className="flex items-center gap-2 text-base">
                             <Handshake /> Contract Offers
                         </CardTitle>
+                         {playerWasFired && (
+                            <CardDescription className="text-destructive/90">
+                                Your contract was not renewed. You must choose a new team.
+                            </CardDescription>
+                        )}
                     </CardHeader>
                     <CardContent className='space-y-3'>
                         {playerOffers.map(offer => (
@@ -625,14 +633,15 @@ export function ApexSimulatorClient({
                             </div>
                         ))}
                          <Button size="sm" variant="ghost" className="w-full" onClick={() => {
-                             const playerDriver = drivers.find(d => d.isPlayer);
                              if (playerDriver) {
                                 handleDriverTeamChange(playerDriver.id, null);
                              }
                              setPlayerOffers([]); 
                              toast({ description: "You have rejected all offers and will become a free agent." });
                              handleProceedToConfig();
-                         }}>
+                         }}
+                         disabled={playerWasFired}
+                         >
                             <X className="mr-2" /> Reject All Offers
                         </Button>
                     </CardContent>

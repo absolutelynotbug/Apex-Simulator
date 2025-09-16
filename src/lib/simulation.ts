@@ -1,3 +1,4 @@
+
 'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
@@ -425,8 +426,101 @@ async function handleDriverTransfers(
          }
       }
   }
+  
+  // --- CAREER MODE OFFERS ---
+  if (isCareerModeEnabled && playerDriver && playerDriver.teamId) {
+      const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
+      
+      if (playerStanding) {
+          const playerTeam = teams.find(pt => pt.id === playerDriver.teamId);
+          const constructorStanding = playerTeam ? seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id) : null;
+          let wasFired = false;
+          
+          // 1. Renewal Offer from current team (The "Fired" System)
+          if (playerTeam && constructorStanding) {
+            let renewalChance = 0.1; // Base chance is low, performance is everything
+            const expectedPosition = constructorStanding.position * 2.2 - 2;
+            const performanceDelta = expectedPosition - playerStanding.position;
 
-  // Update free agents list after renewals/replacements
+            if (performanceDelta > 5) renewalChance = 0.95; // Greatly outperformed
+            else if (performanceDelta >= 0) renewalChance = 0.8; // Met or slightly beat expectations
+            else if (performanceDelta > -5) renewalChance = 0.4; // Slightly underperformed
+            else renewalChance = 0.0; // Badly underperformed
+
+            if (Math.random() < renewalChance) {
+                let contractLength = 1;
+                if (playerStanding.position <= 3) contractLength = 3;
+                else if (playerStanding.position <= 10) contractLength = 2;
+
+                playerOffers.push({
+                    teamId: playerTeam.id,
+                    teamName: `${playerTeam.name} (Renewal)`,
+                    teamColor: playerTeam.color,
+                    message: `We were pleased with your performance. We'd like you to stay with us.`,
+                    contractLength: contractLength
+                });
+            } else {
+                wasFired = true;
+                const playerIndex = updatedDrivers.findIndex(d => d.id === playerDriver.id);
+                if (playerIndex > -1) {
+                    updatedDrivers[playerIndex].teamId = null; // Player is now a free agent
+                    contractActivities.push({
+                        type: 'contract',
+                        driverName: playerDriver.name,
+                        message: `${playerDriver.name}'s contract was not renewed by ${playerTeam.name}.`
+                    });
+                }
+            }
+          }
+
+          // 2. Offers from other teams
+          const eligibleTeams = teams.filter(t => t.id !== playerDriver.teamId)
+              .filter(t => {
+                  if (!isPrestigeEnabled) return true;
+                  const prestigeDiff = t.prestige - (playerTeam?.prestige ?? 4);
+                  if (playerStanding.position <= 3) return prestigeDiff >= -1;
+                  if (playerStanding.position <= 10) return prestigeDiff > 0;
+                  return prestigeDiff > 1.5;
+              })
+              .sort((a, b) => b.prestige - a.prestige);
+
+          for (const team of eligibleTeams) {
+              if (playerOffers.filter(o => o.contractLength > 0).length >= 2) break; // Max 2 new offers
+              
+              const chance = 0.2 + ((21 - playerStanding.position) * 0.02) + ((team.prestige - 5) * 0.05);
+              if (Math.random() < chance) {
+                  const contractLength = Math.floor(Math.random() * 3) + 1;
+                  playerOffers.push({
+                      teamId: team.id,
+                      teamName: team.name,
+                      teamColor: team.color,
+                      message: `Impressed by your P${playerStanding.position} finish, we'd like to offer you a seat.`,
+                      contractLength: contractLength,
+                  });
+              }
+          }
+          
+          // 3. Guaranteed "lifeline" offer if fired and no other offers
+          if (wasFired && playerOffers.length === 0) {
+              const lifelineTeams = teams
+                  .filter(t => t.id !== playerTeam?.id && t.prestige < (playerTeam?.prestige ?? 6))
+                  .sort((a, b) => b.prestige - a.prestige);
+              
+              if(lifelineTeams.length > 0){
+                   playerOffers.push({
+                      teamId: lifelineTeams[0].id,
+                      teamName: lifelineTeams[0].name,
+                      teamColor: lifelineTeams[0].color,
+                      message: `We have a seat available and believe you'd be a good fit for our team.`,
+                      contractLength: 1,
+                  });
+              }
+          }
+      }
+  }
+
+
+  // Update free agents list after career mode offers
   freeAgents = updatedDrivers.filter(d => d.teamId === null && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id))
     .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
 
@@ -441,86 +535,6 @@ async function handleDriverTransfers(
   let teamsWithOpenSeats = teams
     .filter(t => (teamDriverCounts[t.id] || 0) < 2)
     .sort((a,b) => (isPrestigeEnabled ? (b.prestige - a.prestige) : (b.performanceRating - a.performanceRating)));
-
-  // --- CAREER MODE OFFERS ---
-  if (isCareerModeEnabled && playerDriver) {
-      const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
-      
-      if (playerStanding) {
-          const playerTeam = teams.find(pt => pt.id === playerDriver.teamId);
-          const constructorStanding = playerTeam ? seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id) : null;
-          const offers: TeamOffer[] = [];
-          
-          // 1. Renewal Offer from current team (The "Fired" System)
-          if (playerTeam && constructorStanding) {
-            // Base chance is low, performance is everything
-            let renewalChance = 0.1; 
-            
-            // Expected finish is roughly the constructor position * 2. Finishing better is good.
-            const expectedPosition = constructorStanding.position * 2;
-            const performanceDelta = expectedPosition - playerStanding.position;
-
-            if (performanceDelta > 5) renewalChance = 0.95; // Greatly outperformed
-            else if (performanceDelta >= 0) renewalChance = 0.8; // Met or slightly beat expectations
-            else if (performanceDelta > -5) renewalChance = 0.4; // Slightly underperformed
-            else renewalChance = 0.0; // Badly underperformed, you're fired
-
-            if (Math.random() < renewalChance) {
-                let contractLength = 1;
-                if (playerStanding.position <= 3) contractLength = 3; // Champion gets a long-term offer
-                else if (playerStanding.position <= 10) contractLength = 2;
-
-                offers.push({
-                    teamId: playerTeam.id,
-                    teamName: `${playerTeam.name} (Renewal)`,
-                    teamColor: playerTeam.color,
-                    message: `We were pleased with your performance. We'd like you to stay with us.`,
-                    contractLength: contractLength
-                });
-            } else {
-                 offers.push({
-                    teamId: playerTeam.id,
-                    teamName: playerTeam.name,
-                    teamColor: playerTeam.color,
-                    message: `Your contract will not be renewed. We wish you the best in the future.`,
-                    contractLength: 0 // Special value to indicate being fired
-                });
-            }
-          }
-
-          // 2. Offers from other teams
-          const eligibleTeams = teams
-              .filter(t => t.id !== playerDriver.teamId) // Not their current team
-              .filter(t => { // Prestige logic for new offers
-                  if (!isPrestigeEnabled) return true;
-                  const prestigeDiff = t.prestige - (playerTeam?.prestige ?? 4);
-                  if (playerStanding.position <= 3) return prestigeDiff >= -1; // Top 3 can get offers from slightly worse teams
-                  if (playerStanding.position <= 10) return prestigeDiff > 0; // Top 10 needs a better team
-                  return prestigeDiff > 1.5; // Others need a much better team
-              })
-              .sort((a, b) => b.prestige - a.prestige);
-
-          for (const team of eligibleTeams) {
-              if (offers.filter(o => o.contractLength > 0).length >= 3) break; // Max 2 new offers + 1 potential renewal
-              
-              // Chance is higher for better performing players and more prestigious teams
-              const chance = 0.2 + ((21 - playerStanding.position) * 0.02) + ((team.prestige - 5) * 0.05);
-              if (Math.random() < chance) {
-                  const contractLength = Math.floor(Math.random() * 3) + 1; // 1-3 years
-                  offers.push({
-                      teamId: team.id,
-                      teamName: team.name,
-                      teamColor: team.color,
-                      message: `Impressed by your P${playerStanding.position} finish, we'd like to offer you a seat.`,
-                      contractLength: contractLength,
-                  });
-              }
-          }
-          playerOffers = offers;
-          // Temporarily remove player from free agents so they don't get auto-assigned
-          freeAgents = freeAgents.filter(d => !d.isPlayer);
-      }
-  }
 
 
   // Fill any remaining open seats with best available free agents
