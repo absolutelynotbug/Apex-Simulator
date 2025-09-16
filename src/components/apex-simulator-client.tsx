@@ -118,6 +118,7 @@ export function ApexSimulatorClient({
   const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
   const [hasAdvanced, setHasAdvanced] = useState(false);
+  const [hasPlayerDecidedContract, setHasPlayerDecidedContract] = useState(false);
   
   // Settings state
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
@@ -281,6 +282,7 @@ export function ApexSimulatorClient({
     setCareerStats([]);
     setHasAdvanced(false);
     setPlayerOffers([]);
+    setHasPlayerDecidedContract(false);
     
     const driversOnGrid = drivers.filter(d => d.teamId !== null);
     if(driversOnGrid.length < 2) {
@@ -326,6 +328,7 @@ export function ApexSimulatorClient({
      setCareerStats([]);
      setHasAdvanced(false);
      setPlayerOffers([]);
+     setHasPlayerDecidedContract(false);
      
      try {
        const { finalSeasonResult, finalTeams, finalDrivers, careerStats } = await simulateMultipleSeasons(
@@ -366,6 +369,7 @@ export function ApexSimulatorClient({
   const handleNextSeason = async () => {
     if (!seasonResult) return;
     setIsProcessing(true);
+    setHasPlayerDecidedContract(false);
     
     try {
       const regulation = regulationChanges.find(
@@ -429,6 +433,7 @@ export function ApexSimulatorClient({
     setSeasonEvents([]);
     setHasAdvanced(false);
     setPlayerOffers([]);
+    setHasPlayerDecidedContract(false);
   }
 
   const handleResetToDefault = () => {
@@ -439,6 +444,7 @@ export function ApexSimulatorClient({
     setCareerStats([]);
     setHasAdvanced(false);
     setPlayerOffers([]);
+    setHasPlayerDecidedContract(false);
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers.map(d => ({ ...d, isPlayer: false })));
     setEngineSuppliers(defaultPreset.engineSuppliers);
@@ -463,6 +469,7 @@ export function ApexSimulatorClient({
         setCareerStats([]);
         setHasAdvanced(false);
         setPlayerOffers([]);
+        setHasPlayerDecidedContract(false);
         setSeasonNumber(1);
         toast({
             title: `Loaded ${preset.name}`,
@@ -486,19 +493,18 @@ export function ApexSimulatorClient({
     
     // Auto-reject other offers and clear
     setPlayerOffers([]);
+    setHasPlayerDecidedContract(true);
 
     const acceptedTeam = teams.find(t => t.id === teamId);
     toast({
         title: "Contract Signed!",
         description: `You will be driving for ${acceptedTeam?.name} next season.`,
     })
-
-    // Proceed to config screen
-    handleProceedToConfig();
   };
 
   const playerDriver = drivers.find(d => d.isPlayer);
   const playerWasFired = isCareerModeEnabled && hasAdvanced && playerOffers.length > 0 && !playerOffers.some(o => o.teamId === playerDriver?.teamId);
+  const showActivityAndEvents = !isCareerModeEnabled || (playerOffers.length === 0 || hasPlayerDecidedContract);
   
   const ResultsView = () => {
     if (!seasonResult) return null;
@@ -606,7 +612,7 @@ export function ApexSimulatorClient({
               </CardContent>
             </Card>
             
-            {hasAdvanced && playerOffers.length > 0 && (
+            {hasAdvanced && playerOffers.length > 0 && !hasPlayerDecidedContract && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -637,8 +643,8 @@ export function ApexSimulatorClient({
                                 handleDriverTeamChange(playerDriver.id, null);
                              }
                              setPlayerOffers([]); 
+                             setHasPlayerDecidedContract(true);
                              toast({ description: "You have rejected all offers and will become a free agent." });
-                             handleProceedToConfig();
                          }}
                          disabled={playerWasFired}
                          >
@@ -648,7 +654,7 @@ export function ApexSimulatorClient({
                 </Card>
             )}
 
-            {hasAdvanced && transferActivity.length > 0 && (
+            {hasAdvanced && transferActivity.length > 0 && showActivityAndEvents && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -669,7 +675,7 @@ export function ApexSimulatorClient({
                     </CardContent>
                 </Card>
             )}
-             {hasAdvanced && seasonEvents.length > 0 && (
+             {hasAdvanced && seasonEvents.length > 0 && showActivityAndEvents && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
