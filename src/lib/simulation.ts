@@ -760,42 +760,8 @@ async function handleRatingChanges(
 
     return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
   });
-
-  // Season Events
-  if (isSeasonEventsEnabled) {
-      const eventMagnitude = Math.abs(regulationChange.max);
-      const teamsCopy = [...newTeams];
-      const eventChance = 0.15; // 15% chance for an event per team
-
-      for (const team of teamsCopy) {
-          if (Math.random() < eventChance) {
-              const teamIndex = newTeams.findIndex(t => t.id === team.id);
-              if (teamIndex === -1) continue;
-
-              if (Math.random() < 0.5) { // 50% chance of breakthrough
-                  newTeams[teamIndex].performanceRating += eventMagnitude;
-                  offSeasonActivities.push({
-                      type: 'breakthrough',
-                      message: `BREAKTHROUGH: ${team.name} has nailed the new regulations!`
-                  });
-              } else { // 50% chance of reliability issue
-                  newTeams[teamIndex].performanceRating -= eventMagnitude;
-                   offSeasonActivities.push({
-                      type: 'issue',
-                      message: `RELIABILITY ISSUE: ${team.name} has struggled with the new regulations!`
-                  });
-              }
-          }
-      }
-  }
   
-  // Clamp all team ratings after all changes
-  const finalTeams = newTeams.map(team => ({
-      ...team,
-      performanceRating: Math.max(1, Math.min(10, team.performanceRating)),
-  }));
-
-  const newEngineSuppliers = currentEngineSuppliers.map(engine => {
+  let newEngineSuppliers = currentEngineSuppliers.map(engine => {
       let minChange = -1;
       let maxChange = 1;
 
@@ -810,7 +776,81 @@ async function handleRatingChanges(
       return { ...engine, rating: newRating };
   });
 
-  return { newDrivers, newTeams: finalTeams, newEngineSuppliers, offSeasonActivities };
+  // Season Events
+  if (isSeasonEventsEnabled) {
+      const eventMagnitude = Math.abs(regulationChange.max);
+      
+      // Team Events
+      const teamsCopy = [...newTeams];
+      let teamBreakthroughs = 0;
+      let teamIssues = 0;
+      const teamEventChance = 0.15;
+
+      for (const team of teamsCopy) {
+          if (Math.random() < teamEventChance) {
+              const teamIndex = newTeams.findIndex(t => t.id === team.id);
+              if (teamIndex === -1) continue;
+
+              if (Math.random() < 0.5 && teamBreakthroughs < 2) { 
+                  newTeams[teamIndex].performanceRating += eventMagnitude;
+                  offSeasonActivities.push({
+                      type: 'breakthrough',
+                      message: `CHASSIS BREAKTHROUGH: ${team.name} has nailed the new regulations!`
+                  });
+                  teamBreakthroughs++;
+              } else if (teamIssues < 2) {
+                   newTeams[teamIndex].performanceRating -= eventMagnitude;
+                   offSeasonActivities.push({
+                      type: 'issue',
+                      message: `CHASSIS ISSUE: ${team.name} has struggled with the new regulations!`
+                  });
+                  teamIssues++;
+              }
+          }
+      }
+
+      // Engine Events
+      const engineSuppliersCopy = [...newEngineSuppliers];
+      let engineBreakthroughs = 0;
+      let engineIssues = 0;
+      const engineEventChance = 0.10;
+
+      for (const engine of engineSuppliersCopy) {
+          if (Math.random() < engineEventChance) {
+              const engineIndex = newEngineSuppliers.findIndex(e => e.id === engine.id);
+              if (engineIndex === -1) continue;
+
+              if (Math.random() < 0.5 && engineBreakthroughs < 2) {
+                  newEngineSuppliers[engineIndex].rating += eventMagnitude;
+                  offSeasonActivities.push({
+                      type: 'breakthrough',
+                      message: `ENGINE BREAKTHROUGH: ${engine.name} has made a significant step forward!`
+                  });
+                  engineBreakthroughs++;
+              } else if (engineIssues < 2) {
+                  newEngineSuppliers[engineIndex].rating -= eventMagnitude;
+                   offSeasonActivities.push({
+                      type: 'issue',
+                      message: `ENGINE ISSUE: ${engine.name} power units are suffering reliability problems.`
+                  });
+                  engineIssues++;
+              }
+          }
+      }
+  }
+  
+  // Clamp all team and engine ratings after all changes
+  const finalTeams = newTeams.map(team => ({
+      ...team,
+      performanceRating: Math.max(1, Math.min(10, team.performanceRating)),
+  }));
+
+  const finalEngineSuppliers = newEngineSuppliers.map(engine => ({
+      ...engine,
+      rating: Math.max(1, Math.min(10, engine.rating)),
+  }));
+
+  return { newDrivers, newTeams: finalTeams, newEngineSuppliers: finalEngineSuppliers, offSeasonActivities };
 }
 
 export async function runOffSeason(
