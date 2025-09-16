@@ -350,34 +350,23 @@ async function handleDriverTransfers(
 
          const team = teams.find(t => t.id === driver.teamId);
          if (!team) continue;
-
-         // Find teammate and compare performance
-         const teammate = updatedDrivers.find(d => d.teamId === team.id && d.id !== driver.id);
+        
          const driverStanding = seasonResult.driverStandings.find(s => s.driverId === driver.id);
-         const teammateStanding = teammate ? seasonResult.driverStandings.find(s => s.driverId === teammate.id) : null;
          
-         let renewalChance = 0.6; // Base chance
+         let renewalChance = 0.5; // Base chance
 
          if (driverStanding) {
-            // General performance
-            if (driverStanding.position <= 5) renewalChance += 0.3;
-            else if (driverStanding.position <= 10) renewalChance += 0.15;
+            // Strong performance boosts chance significantly
+            if (driverStanding.position <= 3) renewalChance += 0.45; // Top 3 almost guarantees renewal
+            else if (driverStanding.position <= 10) renewalChance += 0.25;
             else if (driverStanding.position > 15) renewalChance -= 0.3;
-            
-            // Teammate comparison
-            if (teammateStanding) {
-                const positionGap = teammateStanding.position - driverStanding.position; // Positive if driver is ahead
-                if (positionGap > 5) {
-                    renewalChance += 0.25; // Clearly outperformed teammate
-                } else if (positionGap < -5) {
-                    renewalChance -= 0.4; // Clearly beaten by teammate
-                } else {
-                    renewalChance += positionGap * 0.03; // Small bonus/penalty for smaller gaps
-                }
-            } else {
-                // No teammate or teammate didn't finish, slight bonus
-                renewalChance += 0.1;
-            }
+
+            // Wins are a major factor
+            if (driverStanding.wins > 0) renewalChance += driverStanding.wins * 0.1;
+            if (driverStanding.wins >= 5) renewalChance = 1.0; // 5+ wins is an almost certain renewal
+         } else {
+             // No standing data, likely a poor season or reserve driver
+             renewalChance = 0.1;
          }
 
 
@@ -395,7 +384,9 @@ async function handleDriverTransfers(
          } else {
              // --- TEAM REPLACES DRIVER ---
              const currentFreeAgents = updatedDrivers.filter(d => d.teamId === null && d.id !== driver.id && !lockedDrivers.some(ld => ld.id === d.id)).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
-             const replacement = currentFreeAgents.length > 0 ? currentFreeAgents[0] : null;
+             
+             // Find a replacement ONLY if they are better than the current driver
+             const replacement = currentFreeAgents.find(fa => calculateFormAdjustedRating(fa) > calculateFormAdjustedRating(driver));
 
              if (replacement) {
                  const replacementIndex = updatedDrivers.findIndex(d => d.id === replacement.id);
@@ -416,13 +407,20 @@ async function handleDriverTransfers(
                      driverName: replacement.name,
                      message: `${team.name} signs ${replacement.name} to a ${newDuration}-year contract, replacing ${driver.name}.`
                  });
-                 // Lock both drivers
+                 // Lock the new hire
                  lockedDrivers.push(updatedDrivers[replacementIndex]);
 
              } else {
-                 updatedDrivers[driverIndex].teamId = null;
-                 // Only record the transfer to free agency if they weren't replaced.
-                 recordTransfer(transfers, driver.id, team.id, null, preTransferDrivers, teams);
+                 // No suitable replacement found, renew the current driver's contract out of necessity
+                 const newDuration = 1; // 1-year deal
+                 updatedDrivers[driverIndex].seasonsRemaining = newDuration;
+                 updatedDrivers[driverIndex].contractDuration = newDuration;
+                 contractActivities.push({
+                     type: 'contract',
+                     driverName: driver.name,
+                     message: `${driver.name} signs a new ${newDuration}-year contract with ${team.name}.`
+                 });
+                 lockedDrivers.push(updatedDrivers[driverIndex]);
              }
          }
       }
@@ -482,21 +480,21 @@ async function handleDriverTransfers(
               if (playerOffers.filter(o => o.contractLength > 0).length >= 2) break; // Max 2 new offers
 
               const teamDrivers = getDriversInTeam(team.id);
-              const hasOpenSeat = teamDrivers.length < 2 || teamDrivers.some(d => isContractsEnabled && d.seasonsRemaining === 0);
               const teamPrestige = team.prestige;
               const playerPrestige = playerTeam?.prestige ?? 4;
               
               let offerChance = 0.0;
 
-              if (isPrestigeEnabled && teamPrestige > playerPrestige + 1.5) { // Offer from a much better team
+              // Offer from a much better team (player must be exceptional)
+              if (isPrestigeEnabled && teamPrestige > playerPrestige + 1.5) { 
                   const worstTeamDriver = teamDrivers.sort((a,b) => calculateFormAdjustedRating(a) - calculateFormAdjustedRating(b))[0];
+                  // A top team will only replace a driver if their contract is up.
                   const canReplaceDriver = worstTeamDriver && (isContractsEnabled ? worstTeamDriver.seasonsRemaining === 0 : true);
                   
-                  if ((hasOpenSeat || canReplaceDriver) && playerStanding.position <= 5) {
-                      if (canReplaceDriver && playerPerfRating > calculateFormAdjustedRating(worstTeamDriver) + 1.0) {
-                          offerChance = 0.25; // 25% chance if player is a big upgrade and finished top 5
-                      } else if (hasOpenSeat) {
-                          offerChance = 0.15; // 15% chance if open seat and top 5 finish
+                  if (canReplaceDriver && playerStanding.position <= 5) {
+                      // Player must be a clear upgrade
+                      if (playerPerfRating > calculateFormAdjustedRating(worstTeamDriver) + 1.0) {
+                          offerChance = 0.25; 
                       }
                   }
               } else if (isPrestigeEnabled && Math.abs(teamPrestige - playerPrestige) <= 1.5) { // Offer from a rival/similar team
@@ -504,7 +502,7 @@ async function handleDriverTransfers(
                   offerChance = 0.1 + positionBonus;
               } else { // Offer from a worse team
                   const positionPenalty = playerStanding.position * 0.01;
-                  offerChance = 0.2 - positionPenalty; // Higher chance if player did poorly
+                  offerChance = 0.2 - positionPenalty; // Higher chance if player did poorly, as they are a cheap option
               }
 
               if (Math.random() < offerChance) {
