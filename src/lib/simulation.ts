@@ -432,19 +432,21 @@ async function handleDriverTransfers(
       
       if (playerStanding) {
           const playerTeam = teams.find(pt => pt.id === playerDriver.teamId);
-          const constructorStanding = playerTeam ? seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id) : null;
           let wasFired = false;
           
           // 1. Renewal Offer from current team
-          if (playerTeam && constructorStanding && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
-            let renewalChance = 0.1; 
-            const expectedPosition = constructorStanding.position * 2.2 - 2;
-            const performanceDelta = expectedPosition - playerStanding.position;
+          if (playerTeam && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
+            let renewalChance = 0.1;
+            const constructorStanding = seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id);
+            if(constructorStanding){
+                const expectedPosition = constructorStanding.position * 2.2 - 2;
+                const performanceDelta = expectedPosition - playerStanding.position;
 
-            if (performanceDelta > 5) renewalChance = 0.95; 
-            else if (performanceDelta >= 0) renewalChance = 0.8;
-            else if (performanceDelta > -5) renewalChance = 0.4;
-            else renewalChance = 0.0;
+                if (performanceDelta > 5) renewalChance = 0.95; 
+                else if (performanceDelta >= 0) renewalChance = 0.8;
+                else if (performanceDelta > -5) renewalChance = 0.4;
+                else renewalChance = 0.0;
+            }
 
             if (Math.random() < renewalChance) {
                 let contractLength = 1;
@@ -678,7 +680,13 @@ async function handleRatingChanges(
     }
 
     // Ensure the change is within the overall bounds
-    const ratingChange = Math.max(-2, Math.min(2, change));
+    let ratingChange = Math.max(-2, Math.min(2, change));
+    
+    // Add development boost for young drivers
+    if (driver.age <= 20) {
+        ratingChange += 0.5;
+    }
+    
     // Calculate and clamp the new rating between 1 and 10
     const newRating = Math.max(1, Math.min(10, currentRating + ratingChange));
     
