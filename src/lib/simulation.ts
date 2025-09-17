@@ -439,13 +439,15 @@ async function handleDriverTransfers(
             let renewalChance = 0.1;
             const constructorStanding = seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id);
             if(constructorStanding){
+                // Heuristic: expected position is based on constructor standing
+                // e.g. P1 constructor -> expected P1-P4, P5 constructor -> P9-P12
                 const expectedPosition = constructorStanding.position * 2.2 - 2;
                 const performanceDelta = expectedPosition - playerStanding.position;
 
-                if (performanceDelta > 5) renewalChance = 0.95; 
-                else if (performanceDelta >= 0) renewalChance = 0.8;
-                else if (performanceDelta > -5) renewalChance = 0.4;
-                else renewalChance = 0.0;
+                if (performanceDelta > 5) renewalChance = 0.95; // Significantly outperformed car
+                else if (performanceDelta >= 0) renewalChance = 0.8; // Met or slightly beat expectations
+                else if (performanceDelta > -5) renewalChance = 0.4; // Slightly underperformed
+                else renewalChance = 0.0; // Massively underperformed
             }
 
             if (Math.random() < renewalChance) {
@@ -455,7 +457,7 @@ async function handleDriverTransfers(
 
                 playerOffers.push({
                     teamId: playerTeam.id,
-                    teamName: `${playerTeam.name} (Renewal)`,
+                    teamName: `${playerTeam.name}`,
                     teamColor: playerTeam.color,
                     message: `We were pleased with your performance. We'd like you to stay with us.`,
                     contractLength: contractLength
@@ -598,25 +600,35 @@ async function handleDriverTransfers(
      }
   }
 
-  // --- INTER-TEAM TRANSFERS (Prestige-based for drivers out of contract, skip if player involved) ---
+  // --- "STAR DRIVER" INTER-TEAM TRANSFERS (Prestige-based, contract-aware, skip player) ---
   if(isPrestigeEnabled){
     const outOfContractDrivers = updatedDrivers.filter(d => (isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null) && d.teamId && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id));
 
     const topTeams = teams.filter(t => t.prestige > 7.5 && !t.seniorTeamId).sort((a,b) => b.prestige - a.prestige);
-    const midTeams = teams.filter(t => t.prestige >= 5 && t.prestige <= 7.5);
+    const midAndLowerTeams = teams.filter(t => t.prestige <= 7.5);
 
-    if (topTeams.length > 0 && midTeams.length > 0 && Math.random() < 0.25) {
-        const starMidDrivers = outOfContractDrivers.filter(d => midTeams.some(t => t.id === d.teamId)).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
+    // Chance for a top team to poach a young star from a lower team
+    if (topTeams.length > 0 && midAndLowerTeams.length > 0 && Math.random() < 0.25) { // 25% chance for a silly season swap
+        const starMidDrivers = outOfContractDrivers
+            .filter(d => d.age < 26 && midAndLowerTeams.some(t => t.id === d.teamId)) // Young drivers in non-top teams
+            .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a)); // Sort by performance
+
         if(starMidDrivers.length > 0) {
-            const starMidDriver = starMidDrivers[0];
+            const starDriver = starMidDrivers[0]; // The best performing young driver
             
+            // Find a top team that could use an upgrade
             for(const topTeam of topTeams){
-                const driversInNeed = outOfContractDrivers.filter(d => d.teamId === topTeam.id).sort((a,b) => calculateFormAdjustedRating(a) - calculateFormAdjustedRating(b));
+                const driversInNeed = outOfContractDrivers
+                    .filter(d => d.teamId === topTeam.id)
+                    .sort((a,b) => calculateFormAdjustedRating(a) - calculateFormAdjustedRating(b)); // Sort by worst performance
+
                 if(driversInNeed.length > 0){
-                    const worstTopDriver = driversInNeed[0];
-                    if (calculateFormAdjustedRating(starMidDriver) > calculateFormAdjustedRating(worstTopDriver) + 0.5 && Math.random() < 0.5) {
-                        performSwap(starMidDriver.id, worstTopDriver.id);
-                        break; 
+                    const worstTopDriver = driversInNeed[0]; // The underperformer on the top team
+                    
+                    // If the star is a significant upgrade and there's interest, perform the swap
+                    if (calculateFormAdjustedRating(starDriver) > calculateFormAdjustedRating(worstTopDriver) + 0.5 && Math.random() < 0.5) {
+                        performSwap(starDriver.id, worstTopDriver.id);
+                        break; // Only one big swap per off-season
                     }
                 }
             }
