@@ -776,7 +776,7 @@ async function handleRatingChanges(
     }
   }
 
-  const newTeams = updatedTeams.map((team) => {
+  let newTeams = updatedTeams.map((team) => {
     let perfChange = Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min;
     
     let newPrestige = team.prestige;
@@ -828,7 +828,26 @@ async function handleRatingChanges(
               const teamIndex = newTeams.findIndex(t => t.id === team.id);
               if (teamIndex === -1) continue;
 
-              if (Math.random() < 0.5 && teamBreakthroughs < 2) { 
+              const teamRank = newTeams.sort((a,b) => b.performanceRating - a.performanceRating).findIndex(t => t.id === team.id);
+
+              if (team.prestige < 6.0 && teamRank > 5 && teamBreakthroughs < 2 && Math.random() < 0.3) {
+                  newTeams[teamIndex].performanceRating += (eventMagnitude * 0.75); // Smaller boost for backmarkers
+                  newTeams[teamIndex].prestige += 1.0;
+                  offSeasonActivities.push({
+                      type: 'breakthrough',
+                      message: `TEAM BREAKTHROUGH: ${team.name} had a surprisingly strong season, securing extra funding and improving their factory.`
+                  });
+                  teamBreakthroughs++;
+
+              } else if (team.prestige < 6.0 && teamRank > 5 && teamIssues < 2 && Math.random() < 0.3) {
+                  newTeams[teamIndex].performanceRating -= (eventMagnitude * 0.75);
+                   offSeasonActivities.push({
+                      type: 'issue',
+                      message: `TEAM STAGNATION: ${team.name} has struggled for pace, leading to budget cuts and a loss of key staff.`
+                  });
+                  teamIssues++;
+
+              } else if (Math.random() < 0.5 && teamBreakthroughs < 2) { 
                   newTeams[teamIndex].performanceRating += eventMagnitude;
                   offSeasonActivities.push({
                       type: 'breakthrough',
@@ -880,6 +899,7 @@ async function handleRatingChanges(
   const finalTeams = newTeams.map(team => ({
       ...team,
       performanceRating: Math.max(1, Math.min(10, team.performanceRating)),
+      prestige: Math.max(1, Math.min(10, team.prestige)),
   }));
 
   const finalEngineSuppliers = newEngineSuppliers.map(engine => ({
@@ -962,5 +982,3 @@ export async function runOffSeason(
     playerOffers,
   };
 }
-
-    
