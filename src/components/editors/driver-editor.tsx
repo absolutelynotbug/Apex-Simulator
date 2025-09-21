@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '../ui/button';
+import { Button, buttonVariants } from '../ui/button';
 import { UserPlus, Users, FileUp, FileText, UserCircle, X } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useState, useEffect, useRef } from 'react';
