@@ -785,9 +785,9 @@ async function handleRatingChanges(
         let prestigeChange = 0;
         if (standing) {
             if (standing.position <= 3) {
-                prestigeChange = Math.random() * 1.5 + 0.5; // Increase: [0.5, 2.0]
+                prestigeChange = Math.random() * 1.0 + 0.5; // Increase: [0.5, 1.5]
             } else if (standing.position >= 8) {
-                prestigeChange = Math.random() * -1.5 - 0.5; // Decrease: [-2.0, -0.5]
+                prestigeChange = Math.random() * -0.5 - 0.5; // Decrease: [-1.0, -0.5]
             } else {
                 prestigeChange = Math.random() * 1 - 0.5; // Fluctuate: [-0.5, 0.5]
             }
