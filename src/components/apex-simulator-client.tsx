@@ -202,6 +202,31 @@ export function ApexSimulatorClient({
     })
   }
 
+  const handleAddTeam = (teamData: Omit<Team, 'id'| 'engineContractRemaining'>) => {
+    const newTeam: Team = {
+      ...teamData,
+      id: Math.max(0, ...teams.map(t => t.id)) + 1,
+      engineContractRemaining: Math.floor(Math.random() * 3) + 2,
+    };
+    setTeams(prev => [...prev, newTeam]);
+    toast({
+      title: 'Team Added',
+      description: `${newTeam.name} has been added to the grid.`
+    })
+  };
+
+  const handleAddEngine = (engineData: Omit<EngineSupplier, 'id'>) => {
+    const newEngine: EngineSupplier = {
+      ...engineData,
+      id: Math.max(0, ...engineSuppliers.map(e => e.id)) + 1,
+    };
+    setEngineSuppliers(prev => [...prev, newEngine]);
+     toast({
+      title: 'Powertrain Added',
+      description: `${newEngine.name} is now available as an engine supplier.`
+    })
+  }
+
   const handleTeamRatingChange = (teamId: number, newRating: number) => {
     setTeams((prev) =>
       prev.map((t) => (t.id === teamId ? { ...t, performanceRating: newRating } : t))
@@ -797,6 +822,7 @@ export function ApexSimulatorClient({
                       engineSuppliers={engineSuppliers}
                       onTeamRatingChange={handleTeamRatingChange}
                       onTeamPrestigeChange={handleTeamPrestigeChange}
+                      onAddTeam={handleAddTeam}
                       isPrestigeEnabled={isPrestigeEnabled}
                       isEngineSupplierEnabled={isEngineSupplierEnabled}
                       isContractsEnabled={isContractsEnabled}
@@ -820,6 +846,7 @@ export function ApexSimulatorClient({
                       engineSuppliers={engineSuppliers}
                       teams={teams}
                       onEngineRatingChange={handleEngineRatingChange}
+                      onAddEngine={handleAddEngine}
                     />
                   </TabsContent>
                 </Tabs>
@@ -881,5 +908,7 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
 
     
