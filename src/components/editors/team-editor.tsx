@@ -5,11 +5,11 @@ import type { Team, EngineSupplier } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Trophy, Zap, Car, FileText, PlusCircle } from 'lucide-react';
+import { Trophy, Zap, Car, FileText, PlusCircle, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
-import { Button } from '../ui/button';
+import { Button, buttonVariants } from '../ui/button';
 import {
   Dialog,
   DialogContent,
@@ -19,8 +19,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { cn } from '@/lib/utils';
 
 interface TeamEditorProps {
   teams: Team[];
@@ -28,6 +40,7 @@ interface TeamEditorProps {
   onTeamRatingChange: (teamId: number, newRating: number) => void;
   onTeamPrestigeChange: (teamId: number, newPrestige: number) => void;
   onAddTeam: (teamData: Omit<Team, 'id' | 'engineContractRemaining'>) => void;
+  onDeleteTeam: (teamId: number) => void;
   isPrestigeEnabled: boolean;
   isEngineSupplierEnabled: boolean;
   isContractsEnabled: boolean;
@@ -39,6 +52,7 @@ export function TeamEditor({
     onTeamRatingChange, 
     onTeamPrestigeChange, 
     onAddTeam,
+    onDeleteTeam,
     isPrestigeEnabled,
     isEngineSupplierEnabled,
     isContractsEnabled,
@@ -200,23 +214,44 @@ export function TeamEditor({
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {teams.map((team) => (
-            <Card key={team.id} className="bg-card/80 border-border/60">
+            <Card key={team.id} className="bg-card/80 border-border/60 group/card">
             <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                <div className='flex items-center gap-3'>
-                    <div
-                        className="w-4 h-4 rounded-full"
-                        style={{ backgroundColor: team.color }}
-                    />
-                    <span>{team.name}</span>
+                <div className='flex justify-between items-start'>
+                    <CardTitle className="flex items-center gap-3">
+                        <div
+                            className="w-4 h-4 rounded-full"
+                            style={{ backgroundColor: team.color }}
+                        />
+                        <span>{team.name}</span>
+                    </CardTitle>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className='h-7 w-7 opacity-0 group-hover/card:opacity-100 transition-opacity'>
+                                <X className='text-destructive/80' />
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This will permanently remove <strong>{team.name}</strong> from the grid and make its drivers free agents.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => onDeleteTeam(team.id)} className={cn(buttonVariants({variant: 'destructive'}))}>
+                                Delete Team
+                            </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
-                {isPrestigeEnabled && (
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-amber-400">
+                 {isPrestigeEnabled && (
+                    <div className="flex items-center gap-1.5 text-sm font-medium text-amber-400 mt-2">
                         <Trophy size={14} />
                         <span>{team.prestige.toFixed(1)}</span>
                     </div>
                 )}
-                </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
                 <PerformanceRatingDisplay team={team} />

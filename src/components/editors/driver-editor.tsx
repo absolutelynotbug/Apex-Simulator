@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Driver, Team } from '@/lib/types';
@@ -7,7 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../ui/button';
-import { UserPlus, Users, FileUp, FileText, UserCircle } from 'lucide-react';
+import { UserPlus, Users, FileUp, FileText, UserCircle, X } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useState, useEffect, useRef } from 'react';
 import {
@@ -19,6 +20,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
 
@@ -30,6 +42,7 @@ interface DriverEditorProps {
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
   onAddDriver: (name: string, age: number, rating: number) => void;
   onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => void;
+  onDeleteDriver: (driverId: number) => void;
   isContractsEnabled: boolean;
   isCareerModeEnabled: boolean;
   onSetPlayer: (driverId: number) => void;
@@ -42,6 +55,7 @@ export function DriverEditor({
     onDriverTeamChange, 
     onAddDriver, 
     onBulkAddDrivers,
+    onDeleteDriver,
     isContractsEnabled,
     isCareerModeEnabled,
     onSetPlayer,
@@ -112,23 +126,48 @@ export function DriverEditor({
         }, [driver.rating]);
 
         return (
-             <Card key={driver.id} className={cn("bg-card/80 border-border/60 flex flex-col", driver.isPlayer && "border-blue-400 ring-2 ring-blue-400")}>
+             <Card key={driver.id} className={cn("bg-card/80 border-border/60 flex flex-col group/card", driver.isPlayer && "border-blue-400 ring-2 ring-blue-400")}>
                 <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                {team ? (
-                  <div
-                    className="w-2 h-6 rounded-sm"
-                    style={{ backgroundColor: team?.color ?? '#ffffff' }}
-                  />
-                ) : <div className='w-2 h-6 rounded-sm bg-muted'/> }
-                  <span className="flex-grow">{driver.name}</span>
-                   {isCareerModeEnabled && (
-                    <Button variant={driver.isPlayer ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={() => onSetPlayer(driver.id)}>
-                        <UserCircle className={cn(driver.isPlayer ? "text-blue-400" : "text-muted-foreground")} />
-                    </Button>
-                  )}
-                  {!team && <Badge variant="secondary">Free Agent</Badge>}
-                </CardTitle>
+                <div className='flex justify-between items-start'>
+                    <CardTitle className="flex items-center gap-3">
+                    {team ? (
+                    <div
+                        className="w-2 h-6 rounded-sm"
+                        style={{ backgroundColor: team?.color ?? '#ffffff' }}
+                    />
+                    ) : <div className='w-2 h-6 rounded-sm bg-muted'/> }
+                    <span className="flex-grow">{driver.name}</span>
+                    </CardTitle>
+                    <div className='flex items-center gap-1'>
+                        {isCareerModeEnabled && (
+                            <Button variant={driver.isPlayer ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={() => onSetPlayer(driver.id)}>
+                                <UserCircle className={cn(driver.isPlayer ? "text-blue-400" : "text-muted-foreground")} />
+                            </Button>
+                        )}
+                        {!team && <Badge variant="secondary">Free Agent</Badge>}
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className='h-7 w-7 opacity-0 group-hover/card:opacity-100 transition-opacity'>
+                                    <X className='text-destructive/80' />
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This will permanently remove <strong>{driver.name}</strong> from the simulation.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => onDeleteDriver(driver.id)} className={cn(buttonVariants({variant: 'destructive'}))}>
+                                    Delete Driver
+                                </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
+                </div>
                 <CardDescription>
                     <Select 
                         value={team?.id.toString() ?? 'free-agent'} 

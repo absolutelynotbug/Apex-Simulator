@@ -4,10 +4,10 @@
 import type { EngineSupplier, Team } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Zap, PlusCircle } from 'lucide-react';
+import { Zap, PlusCircle, X } from 'lucide-react';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
-import { Button } from '../ui/button';
+import { Button, buttonVariants } from '../ui/button';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Label } from '../ui/label';
 import { useState } from 'react';
 import { Slider } from '../ui/slider';
@@ -27,6 +38,7 @@ interface EngineEditorProps {
   teams: Team[];
   onEngineRatingChange: (supplierId: number, newRating: number) => void;
   onAddEngine: (engineData: Omit<EngineSupplier, 'id'>) => void;
+  onDeleteEngine: (engineId: number) => void;
 }
 
 const EditableCell = ({ value, onCommit, className }: { value: number, onCommit: (newValue: string) => void, className?: string }) => {
@@ -43,7 +55,7 @@ const EditableCell = ({ value, onCommit, className }: { value: number, onCommit:
     )
 }
 
-export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange, onAddEngine }: EngineEditorProps) {
+export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange, onAddEngine, onDeleteEngine }: EngineEditorProps) {
   const [isAddEngineOpen, setIsAddEngineOpen] = useState(false);
   const [newEngineName, setNewEngineName] = useState('');
   const [newEngineRating, setNewEngineRating] = useState(5.0);
@@ -111,23 +123,47 @@ export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange, onA
         {engineSuppliers.sort((a,b) => b.rating - a.rating).map((supplier) => {
             const userTeams = teams.filter(t => t.engineSupplierId === supplier.id);
             return (
-            <Card key={supplier.id} className="bg-card/80 border-border/60">
+            <Card key={supplier.id} className="bg-card/80 border-border/60 group/card">
                 <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                    <Zap className="text-yellow-400" />
-                    <span>{supplier.name}</span>
-                    </div>
-                    <Badge variant="outline" className="text-base">
-                    <EditableCell 
-                            value={supplier.rating}
-                            onCommit={(value) => handleRatingChange(supplier.id, value)}
-                            className="text-base font-bold"
-                        />
-                    </Badge>
-                </CardTitle>
+                  <div className='flex justify-between items-start'>
+                      <CardTitle className="flex items-center gap-3">
+                          <Zap className="text-yellow-400" />
+                          <span>{supplier.name}</span>
+                      </CardTitle>
+                      <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className='h-7 w-7 opacity-0 group-hover/card:opacity-100 transition-opacity'>
+                                  <X className='text-destructive/80' />
+                              </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                              <AlertDialogHeader>
+                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will permanently remove the <strong>{supplier.name}</strong> powertrain. This action cannot be undone.
+                              </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => onDeleteEngine(supplier.id)} className={cn(buttonVariants({variant: 'destructive'}))}>
+                                  Delete Powertrain
+                              </AlertDialogAction>
+                              </AlertDialogFooter>
+                          </AlertDialogContent>
+                      </AlertDialog>
+                  </div>
                 </CardHeader>
                 <CardContent>
+                  <div className='flex items-center justify-between mb-4'>
+                    <h4 className="text-sm font-medium text-muted-foreground">Rating:</h4>
+                    <Badge variant="outline" className="text-base">
+                      <EditableCell 
+                              value={supplier.rating}
+                              onCommit={(value) => handleRatingChange(supplier.id, value)}
+                              className="text-base font-bold"
+                          />
+                    </Badge>
+                  </div>
                 <h4 className="text-sm font-medium text-muted-foreground mb-2">Teams:</h4>
                 {userTeams.length > 0 ? (
                     <div className="flex flex-wrap gap-2">

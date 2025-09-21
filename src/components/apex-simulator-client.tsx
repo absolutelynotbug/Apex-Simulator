@@ -202,6 +202,16 @@ export function ApexSimulatorClient({
     })
   }
 
+  const handleDeleteDriver = (driverId: number) => {
+    const driverName = drivers.find(d => d.id === driverId)?.name;
+    setDrivers(prev => prev.filter(d => d.id !== driverId));
+    toast({
+      title: 'Driver Removed',
+      description: `${driverName} has been removed.`,
+      variant: 'destructive',
+    })
+  }
+
   const handleAddTeam = (teamData: Omit<Team, 'id'| 'engineContractRemaining'>) => {
     const newTeam: Team = {
       ...teamData,
@@ -215,6 +225,18 @@ export function ApexSimulatorClient({
     })
   };
 
+  const handleDeleteTeam = (teamId: number) => {
+    const teamName = teams.find(t => t.id === teamId)?.name;
+    setTeams(prev => prev.filter(t => t.id !== teamId));
+    // Make drivers of the deleted team free agents
+    setDrivers(prev => prev.map(d => d.teamId === teamId ? { ...d, teamId: null } : d));
+    toast({
+      title: 'Team Removed',
+      description: `${teamName} has been removed from the grid. Its drivers are now free agents.`,
+      variant: 'destructive',
+    })
+  }
+
   const handleAddEngine = (engineData: Omit<EngineSupplier, 'id'>) => {
     const newEngine: EngineSupplier = {
       ...engineData,
@@ -224,6 +246,25 @@ export function ApexSimulatorClient({
      toast({
       title: 'Powertrain Added',
       description: `${newEngine.name} is now available as an engine supplier.`
+    })
+  }
+
+  const handleDeleteEngine = (engineId: number) => {
+    const isEngineInUse = teams.some(t => t.engineSupplierId === engineId);
+    if(isEngineInUse) {
+      toast({
+        title: 'Cannot Remove Powertrain',
+        description: 'This powertrain is currently in use by at least one team.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const engineName = engineSuppliers.find(e => e.id === engineId)?.name;
+    setEngineSuppliers(prev => prev.filter(e => e.id !== engineId));
+    toast({
+      title: 'Powertrain Removed',
+      description: `${engineName} has been removed.`,
+      variant: 'destructive',
     })
   }
 
@@ -823,6 +864,7 @@ export function ApexSimulatorClient({
                       onTeamRatingChange={handleTeamRatingChange}
                       onTeamPrestigeChange={handleTeamPrestigeChange}
                       onAddTeam={handleAddTeam}
+                      onDeleteTeam={handleDeleteTeam}
                       isPrestigeEnabled={isPrestigeEnabled}
                       isEngineSupplierEnabled={isEngineSupplierEnabled}
                       isContractsEnabled={isContractsEnabled}
@@ -834,8 +876,10 @@ export function ApexSimulatorClient({
                       teams={teams}
                       onDriverRatingChange={handleDriverRatingChange}
                       onDriverTeamChange={handleDriverTeamChange}
+      
                       onAddDriver={handleAddDriver}
                       onBulkAddDrivers={handleBulkAddDrivers}
+                      onDeleteDriver={handleDeleteDriver}
                       isContractsEnabled={isContractsEnabled}
                       isCareerModeEnabled={isCareerModeEnabled}
                       onSetPlayer={handleSetPlayer}
@@ -847,6 +891,7 @@ export function ApexSimulatorClient({
                       teams={teams}
                       onEngineRatingChange={handleEngineRatingChange}
                       onAddEngine={handleAddEngine}
+                      onDeleteEngine={handleDeleteEngine}
                     />
                   </TabsContent>
                 </Tabs>
