@@ -352,18 +352,27 @@ async function handleDriverTransfers(
          if (!team) continue;
         
          const driverStanding = seasonResult.driverStandings.find(s => s.driverId === driver.id);
+         const teammate = updatedDrivers.find(d => d.teamId === team.id && d.id !== driver.id);
+         const teammateStanding = teammate ? seasonResult.driverStandings.find(s => s.driverId === teammate.id) : undefined;
          
          let renewalChance = 0.5; // Base chance
 
          if (driverStanding) {
             // Strong performance boosts chance significantly
-            if (driverStanding.position <= 3) renewalChance += 0.45; // Top 3 almost guarantees renewal
-            else if (driverStanding.position <= 10) renewalChance += 0.25;
+            if (driverStanding.position <= 3 || driverStanding.wins >= 5) renewalChance = 1.0; 
+            else if (driverStanding.position <= 10 || driverStanding.wins > 0) renewalChance += 0.4;
             else if (driverStanding.position > 15) renewalChance -= 0.3;
 
-            // Wins are a major factor
-            if (driverStanding.wins > 0) renewalChance += driverStanding.wins * 0.1;
-            if (driverStanding.wins >= 5) renewalChance = 1.0; // 5+ wins is an almost certain renewal
+            // Compare to teammate
+            if (teammateStanding) {
+                const positionDiff = teammateStanding.position - driverStanding.position; // Positive if driver is ahead
+                const pointsDiff = driverStanding.points - teammateStanding.points;
+                if (positionDiff > 5 || pointsDiff > 50) {
+                    renewalChance += 0.2; // Clearly beat teammate
+                } else if (positionDiff < -5 || pointsDiff < -50) {
+                    renewalChance -= 0.4; // Clearly beaten by teammate
+                }
+            }
          } else {
              // No standing data, likely a poor season or reserve driver
              renewalChance = 0.1;
@@ -785,13 +794,13 @@ async function handleRatingChanges(
         let prestigeChange = 0;
         if (standing) {
             if (standing.position <= 3) {
-                prestigeChange = Math.random() * 1.0 + 0.5; // Increase: [0.5, 1.5]
+                prestigeChange = Math.random() * 1.0 + 0.5;
             } else if (standing.position <= 5) {
-                prestigeChange = Math.random() * 0.5; // Increase: [0, 0.5]
+                prestigeChange = Math.random() * 0.5;
             } else if (standing.position <= 7) {
-                prestigeChange = 0; // No change
+                prestigeChange = 0;
             } else {
-                prestigeChange = Math.random() * -0.5 - 0.5; // Decrease: [-1.0, -0.5]
+                prestigeChange = Math.random() * -0.5 - 0.5;
             }
         }
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
