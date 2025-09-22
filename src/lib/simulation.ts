@@ -794,13 +794,13 @@ async function handleRatingChanges(
         let prestigeChange = 0;
         if (standing) {
             if (standing.position <= 3) {
-                prestigeChange = Math.random() * 1.0 + 0.5;
+                prestigeChange = Math.random() * 1.0 + 0.5; // 0.5 to 1.5
             } else if (standing.position <= 5) {
-                prestigeChange = Math.random() * 0.5;
+                prestigeChange = Math.random() * 0.5; // 0 to 0.5
             } else if (standing.position <= 7) {
                 prestigeChange = 0;
             } else {
-                prestigeChange = Math.random() * -0.5 - 0.5;
+                prestigeChange = Math.random() * -0.5 - 0.5; // -0.5 to -1.0
             }
         }
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
@@ -851,7 +851,15 @@ async function handleRatingChanges(
                   teamBreakthroughs++;
 
               } else if (team.prestige < 6.0 && teamRank > 5 && teamIssues < 2 && Math.random() < 0.3) {
-                  newTeams[teamIndex].performanceRating -= (eventMagnitude * 0.75);
+                  let stagnationPenalty = 0;
+                  if (regulationChange.value === 'small') {
+                    stagnationPenalty = 0.5;
+                  } else if (regulationChange.value === 'medium') {
+                    stagnationPenalty = 1.25;
+                  } else if (regulationChange.value === 'big') {
+                    stagnationPenalty = 2.0;
+                  }
+                  newTeams[teamIndex].performanceRating -= stagnationPenalty;
                    offSeasonActivities.push({
                       type: 'issue',
                       message: `TEAM STAGNATION: ${team.name} has struggled for pace, leading to budget cuts and a loss of key staff.`
