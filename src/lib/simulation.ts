@@ -786,10 +786,12 @@ async function handleRatingChanges(
         if (standing) {
             if (standing.position <= 3) {
                 prestigeChange = Math.random() * 1.0 + 0.5; // Increase: [0.5, 1.5]
-            } else if (standing.position >= 8) {
-                prestigeChange = Math.random() * -0.5 - 0.5; // Decrease: [-1.0, -0.5]
+            } else if (standing.position <= 5) {
+                prestigeChange = Math.random() * 0.5; // Increase: [0, 0.5]
+            } else if (standing.position <= 7) {
+                prestigeChange = 0; // No change
             } else {
-                prestigeChange = Math.random() * 1 - 0.5; // Fluctuate: [-0.5, 0.5]
+                prestigeChange = Math.random() * -0.5 - 0.5; // Decrease: [-1.0, -0.5]
             }
         }
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
