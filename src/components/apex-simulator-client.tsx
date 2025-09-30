@@ -127,6 +127,8 @@ export function ApexSimulatorClient({
   const [isContractsEnabled, setIsContractsEnabled] = useState(true);
   const [isSeasonEventsEnabled, setIsSeasonEventsEnabled] = useState(true);
   const [isCareerModeEnabled, setIsCareerModeEnabled] = useState(false);
+  const [driverVolatility, setDriverVolatility] = useState(1.0);
+  const [regulationChangeImpact, setRegulationChangeImpact] = useState(1.0);
   
   const { toast } = useToast();
   
@@ -150,6 +152,8 @@ export function ApexSimulatorClient({
             isContractsEnabled,
             isSeasonEventsEnabled,
             isCareerModeEnabled,
+            driverVolatility,
+            regulationChangeImpact
           );
           // Only update activities, not the driver/team data itself until user confirms
           setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
@@ -451,7 +455,9 @@ export function ApexSimulatorClient({
         isAffiliationEnabled,
         isContractsEnabled,
         isSeasonEventsEnabled,
-        isCareerModeEnabled
+        isCareerModeEnabled,
+        driverVolatility,
+        regulationChangeImpact,
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -806,6 +812,10 @@ export function ApexSimulatorClient({
             onSeasonEventsEnabledChange={setIsSeasonEventsEnabled}
             isCareerModeEnabled={isCareerModeEnabled}
             onCareerModeEnabledChange={setIsCareerModeEnabled}
+            driverVolatility={driverVolatility}
+            onDriverVolatilityChange={setDriverVolatility}
+            regulationChangeImpact={regulationChangeImpact}
+            onRegulationChangeImpactChange={setRegulationChangeImpact}
           />
         </div>
       </header>
@@ -953,7 +963,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
-
-    

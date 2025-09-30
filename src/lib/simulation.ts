@@ -1,5 +1,4 @@
 
-
 'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
@@ -675,6 +674,8 @@ async function handleRatingChanges(
   isPrestigeEnabled: boolean,
   isContractsEnabled: boolean,
   isSeasonEventsEnabled: boolean,
+  driverVolatility: number,
+  regulationChangeImpact: number,
 ): Promise<{
   newDrivers: Driver[];
   newTeams: Team[];
@@ -687,7 +688,7 @@ async function handleRatingChanges(
 
     // Handle Free Agents
     if (driver.teamId === null) {
-      change = Math.random() * 3 - 1.5; // Random change between -1.5 and 1.5
+      change = (Math.random() * 3 - 1.5) * driverVolatility; // Random change between -1.5 and 1.5
     } else {
       // Handle drivers with teams based on standings
       const standing = seasonResult.driverStandings.find(
@@ -696,25 +697,25 @@ async function handleRatingChanges(
       
       if (standing) {
         if (standing.position <= 5) {
-          change = Math.random() * 1.5; // Better performance, higher chance to increase: [0, 1.5)
+          change = (Math.random() * 1.5) * driverVolatility; // Better performance, higher chance to increase: [0, 1.5)
         } else if (standing.position > 15) {
-          change = Math.random() * -1.5; // Worse performance, higher chance to decrease: (-1.5, 0]
+          change = (Math.random() * -1.5) * driverVolatility; // Worse performance, higher chance to decrease: (-1.5, 0]
         } else {
-          change = Math.random() * 2 - 1; // Mid-field, can go either way: [-1, 1)
+          change = (Math.random() * 2 - 1) * driverVolatility; // Mid-field, can go either way: [-1, 1)
         }
       } else {
         // Driver didn't participate or no standing found, small random change
-        change = Math.random() * 2 - 1; 
+        change = (Math.random() * 2 - 1) * driverVolatility; 
       }
     }
 
     // Apply special logic for min/max ratings
     if (currentRating >= 10.0) {
       // If at max, change can only be negative or zero
-      change = Math.random() * -2; // [ -2, 0 ]
+      change = (Math.random() * -2) * driverVolatility; // [ -2, 0 ]
     } else if (currentRating <= 1.0) {
       // If at min, change can only be positive or zero
-      change = Math.random() * 2; // [ 0, 2 ]
+      change = (Math.random() * 2) * driverVolatility; // [ 0, 2 ]
     }
 
     // Ensure the change is within the overall bounds
@@ -722,7 +723,7 @@ async function handleRatingChanges(
     
     // Add development boost for young drivers
     if (driver.age <= 20) {
-        ratingChange += 0.5;
+        ratingChange += 0.5 * driverVolatility;
     }
     
     // Calculate and clamp the new rating between 1 and 10
@@ -786,7 +787,7 @@ async function handleRatingChanges(
   }
 
   let newTeams = updatedTeams.map((team) => {
-    let perfChange = Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min;
+    let perfChange = (Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min) * regulationChangeImpact;
     
     let newPrestige = team.prestige;
     if (isPrestigeEnabled) {
@@ -800,7 +801,7 @@ async function handleRatingChanges(
             } else if (standing.position <= 7) {
                 prestigeChange = 0;
             } else {
-                prestigeChange = Math.random() * -0.5 - 0.5; // -0.5 to -1.0
+                prestigeChange = (Math.random() * -0.5 - 0.5); // -0.5 to -1.0
             }
         }
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
@@ -818,7 +819,7 @@ async function handleRatingChanges(
           maxChange = 2;
       }
       
-      const ratingChange = Math.random() * (maxChange - minChange) + minChange;
+      const ratingChange = (Math.random() * (maxChange - minChange) + minChange) * regulationChangeImpact;
       const newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
 
       return { ...engine, rating: newRating };
@@ -867,14 +868,14 @@ async function handleRatingChanges(
                   teamIssues++;
 
               } else if (Math.random() < 0.5 && teamBreakthroughs < 2) { 
-                  newTeams[teamIndex].performanceRating += eventMagnitude;
+                  newTeams[teamIndex].performanceRating += eventMagnitude * regulationChangeImpact;
                   offSeasonActivities.push({
                       type: 'breakthrough',
                       message: `CHASSIS BREAKTHROUGH: ${team.name} has nailed the new regulations!`
                   });
                   teamBreakthroughs++;
               } else if (teamIssues < 2) {
-                   newTeams[teamIndex].performanceRating -= eventMagnitude;
+                   newTeams[teamIndex].performanceRating -= eventMagnitude * regulationChangeImpact;
                    offSeasonActivities.push({
                       type: 'issue',
                       message: `CHASSIS ISSUE: ${team.name} has struggled with the new regulations!`
@@ -896,14 +897,14 @@ async function handleRatingChanges(
               if (engineIndex === -1) continue;
 
               if (Math.random() < 0.5 && engineBreakthroughs < 2) {
-                  newEngineSuppliers[engineIndex].rating += eventMagnitude;
+                  newEngineSuppliers[engineIndex].rating += eventMagnitude * regulationChangeImpact;
                   offSeasonActivities.push({
                       type: 'breakthrough',
                       message: `ENGINE BREAKTHROUGH: ${engine.name} has made a significant step forward!`
                   });
                   engineBreakthroughs++;
               } else if (engineIssues < 2) {
-                  newEngineSuppliers[engineIndex].rating -= eventMagnitude;
+                  newEngineSuppliers[engineIndex].rating -= eventMagnitude * regulationChangeImpact;
                    offSeasonActivities.push({
                       type: 'issue',
                       message: `ENGINE ISSUE: ${engine.name} power units are suffering reliability problems.`
@@ -940,6 +941,8 @@ export async function runOffSeason(
   isContractsEnabled: boolean,
   isSeasonEventsEnabled: boolean,
   isCareerModeEnabled: boolean,
+  driverVolatility: number,
+  regulationChangeImpact: number,
 ): Promise<OffSeasonResult> {
   let allOffSeasonActivities: OffSeasonActivity[] = [];
 
@@ -990,6 +993,8 @@ export async function runOffSeason(
     isPrestigeEnabled,
     isContractsEnabled,
     isSeasonEventsEnabled,
+    driverVolatility,
+    regulationChangeImpact,
   );
   allOffSeasonActivities.push(...ratingChangeActivities);
 

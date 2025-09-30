@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -9,9 +10,11 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2, Zap, FileText, Sparkles, UserCircle } from 'lucide-react';
+import { Settings, Trophy, Link2, Zap, FileText, Sparkles, UserCircle, SlidersHorizontal, BarChartHorizontal } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
+import { Slider } from './ui/slider';
+import { Separator } from './ui/separator';
 
 interface SettingsPanelProps {
     isPrestigeEnabled: boolean;
@@ -26,6 +29,10 @@ interface SettingsPanelProps {
     onSeasonEventsEnabledChange: (enabled: boolean) => void;
     isCareerModeEnabled: boolean;
     onCareerModeEnabledChange: (enabled: boolean) => void;
+    driverVolatility: number;
+    onDriverVolatilityChange: (value: number) => void;
+    regulationChangeImpact: number;
+    onRegulationChangeImpactChange: (value: number) => void;
 }
 
 export function SettingsPanel({
@@ -41,6 +48,10 @@ export function SettingsPanel({
   onSeasonEventsEnabledChange,
   isCareerModeEnabled,
   onCareerModeEnabledChange,
+  driverVolatility,
+  onDriverVolatilityChange,
+  regulationChangeImpact,
+  onRegulationChangeImpactChange,
 }: SettingsPanelProps) {
   return (
     <Sheet>
@@ -50,7 +61,7 @@ export function SettingsPanel({
           <span className="sr-only">Open Settings</span>
         </Button>
       </SheetTrigger>
-      <SheetContent>
+      <SheetContent className="w-[400px] sm:w-[540px]">
         <SheetHeader>
           <SheetTitle>Simulator Settings</SheetTitle>
           <SheetDescription>
@@ -154,10 +165,53 @@ export function SettingsPanel({
               onCheckedChange={onEngineSupplierEnabledChange}
             />
           </div>
+            <Separator className="my-2"/>
+            <div className="rounded-lg border p-3 shadow-sm space-y-3">
+                 <Label className='flex items-center gap-2 text-base'>
+                    <SlidersHorizontal size={16} />
+                    Simulation Variance
+                </Label>
+                <div className='space-y-4 pt-2'>
+                     <div className='space-y-2'>
+                        <div className="flex justify-between items-center">
+                            <Label htmlFor="driver-volatility" className='flex items-center gap-2'>
+                                <BarChartHorizontal size={16} className='text-muted-foreground' />
+                                Driver Rating Volatility
+                            </Label>
+                            <span className="text-sm font-bold w-12 text-center">{driverVolatility.toFixed(1)}x</span>
+                        </div>
+                        <Slider
+                            id="driver-volatility"
+                            min={0} max={2} step={0.1}
+                            value={[driverVolatility]}
+                            onValueChange={(value) => onDriverVolatilityChange(value[0])}
+                        />
+                         <p className="text-xs text-muted-foreground pt-1">
+                            Controls the magnitude of driver rating changes in the off-season.
+                        </p>
+                    </div>
+                     <div className='space-y-2'>
+                         <div className="flex justify-between items-center">
+                            <Label htmlFor="regulation-impact" className='flex items-center gap-2'>
+                                <BarChartHorizontal size={16} className='text-muted-foreground' />
+                                Regulation Change Impact
+                            </Label>
+                            <span className="text-sm font-bold w-12 text-center">{regulationChangeImpact.toFixed(1)}x</span>
+                        </div>
+                        <Slider
+                            id="regulation-impact"
+                            min={0} max={2} step={0.1}
+                            value={[regulationChangeImpact]}
+                            onValueChange={(value) => onRegulationChangeImpactChange(value[0])}
+                        />
+                         <p className="text-xs text-muted-foreground pt-1">
+                            Controls the impact of regulation changes on team/engine performance.
+                        </p>
+                    </div>
+                </div>
+            </div>
         </div>
       </SheetContent>
     </Sheet>
   );
 }
-
-    
