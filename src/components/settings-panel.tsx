@@ -16,6 +16,7 @@ import { Switch } from './ui/switch';
 import { Slider } from './ui/slider';
 import { Separator } from './ui/separator';
 import { ScrollArea } from './ui/scroll-area';
+import { RegulationChange } from '@/lib/types';
 
 interface SettingsPanelProps {
     isPrestigeEnabled: boolean;
@@ -34,6 +35,8 @@ interface SettingsPanelProps {
     onDriverVolatilityChange: (value: number) => void;
     regulationChangeImpact: number;
     onRegulationChangeImpactChange: (value: number) => void;
+    selectedRegulation: string;
+    regulationChanges: RegulationChange[];
 }
 
 export function SettingsPanel({
@@ -53,7 +56,13 @@ export function SettingsPanel({
   onDriverVolatilityChange,
   regulationChangeImpact,
   onRegulationChangeImpactChange,
+  selectedRegulation,
+  regulationChanges,
 }: SettingsPanelProps) {
+
+  const currentRegulation = regulationChanges.find(r => r.value === selectedRegulation) ?? regulationChanges[1];
+  const regulationImpactValue = currentRegulation.max * regulationChangeImpact;
+
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -198,7 +207,7 @@ export function SettingsPanel({
                                 <BarChartHorizontal size={16} className='text-muted-foreground' />
                                 Regulation Change Impact
                             </Label>
-                            <span className="text-sm font-bold w-20 text-center">+/- {(regulationChangeImpact * 2.0).toFixed(2)}</span>
+                            <span className="text-sm font-bold w-20 text-center">+/- {regulationImpactValue.toFixed(2)}</span>
                         </div>
                         <Slider
                             id="regulation-impact"
@@ -218,3 +227,5 @@ export function SettingsPanel({
     </Sheet>
   );
 }
+
+    

@@ -816,6 +816,8 @@ export function ApexSimulatorClient({
             onDriverVolatilityChange={setDriverVolatility}
             regulationChangeImpact={regulationChangeImpact}
             onRegulationChangeImpactChange={setRegulationChangeImpact}
+            selectedRegulation={selectedRegulation}
+            regulationChanges={regulationChanges}
           />
         </div>
       </header>
@@ -963,3 +965,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
