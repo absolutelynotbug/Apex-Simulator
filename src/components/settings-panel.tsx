@@ -180,7 +180,7 @@ export function SettingsPanel({
                                 <BarChartHorizontal size={16} className='text-muted-foreground' />
                                 Driver Rating Volatility
                             </Label>
-                            <span className="text-sm font-bold w-12 text-center">{driverVolatility.toFixed(1)}x</span>
+                            <span className="text-sm font-bold w-20 text-center">+/- {(driverVolatility * 1.5).toFixed(2)}</span>
                         </div>
                         <Slider
                             id="driver-volatility"
@@ -198,7 +198,7 @@ export function SettingsPanel({
                                 <BarChartHorizontal size={16} className='text-muted-foreground' />
                                 Regulation Change Impact
                             </Label>
-                            <span className="text-sm font-bold w-12 text-center">{regulationChangeImpact.toFixed(1)}x</span>
+                            <span className="text-sm font-bold w-20 text-center">+/- {(regulationChangeImpact * 2.0).toFixed(2)}</span>
                         </div>
                         <Slider
                             id="regulation-impact"
