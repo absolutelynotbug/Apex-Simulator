@@ -15,6 +15,7 @@ import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { Slider } from './ui/slider';
 import { Separator } from './ui/separator';
+import { ScrollArea } from './ui/scroll-area';
 
 interface SettingsPanelProps {
     isPrestigeEnabled: boolean;
@@ -61,14 +62,15 @@ export function SettingsPanel({
           <span className="sr-only">Open Settings</span>
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-[400px] sm:w-[540px]">
+      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col">
         <SheetHeader>
           <SheetTitle>Simulator Settings</SheetTitle>
           <SheetDescription>
             Configure the simulation parameters.
           </SheetDescription>
         </SheetHeader>
-        <div className="grid gap-4 py-4">
+        <ScrollArea className="flex-grow">
+        <div className="grid gap-4 py-4 pr-6">
            <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
             <div className='space-y-0.5'>
                 <Label htmlFor="career-mode" className='flex items-center gap-2'>
@@ -211,6 +213,7 @@ export function SettingsPanel({
                 </div>
             </div>
         </div>
+        </ScrollArea>
       </SheetContent>
     </Sheet>
   );
