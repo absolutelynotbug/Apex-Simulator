@@ -744,7 +744,7 @@ async function handleRatingChanges(
     const teamIndex = updatedTeams.findIndex(t => t.id === team.id);
     if (teamIndex === -1) continue;
 
-    const shouldConsiderSwitch = (isContractsEnabled && updatedTeams[teamIndex].engineContractRemaining === 0) || (!isContractsEnabled && Math.random() < 0.10);
+    const shouldConsiderSwitch = (isContractsEnabled && updatedTeams[teamIndex].engineContractRemaining === 0) || (!isContractsEnabled && Math.random() < 0.20);
 
     if (shouldConsiderSwitch) {
         const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
