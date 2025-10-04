@@ -122,3 +122,7 @@ export interface DriverCareerStats {
   wins: number;
   lastTeam: { name: string; color: string } | null;
 }
+
+export type RatingSystem = 'random' | 'progressive';
+
+    

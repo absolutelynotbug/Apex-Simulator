@@ -10,13 +10,15 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2, Zap, FileText, Sparkles, UserCircle, SlidersHorizontal, BarChartHorizontal } from 'lucide-react';
+import { Settings, Trophy, Link2, Zap, FileText, Sparkles, UserCircle, SlidersHorizontal, BarChartHorizontal, BrainCircuit } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { Slider } from './ui/slider';
 import { Separator } from './ui/separator';
 import { ScrollArea } from './ui/scroll-area';
-import { RegulationChange } from '@/lib/types';
+import { RegulationChange, RatingSystem } from '@/lib/types';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { cn } from '@/lib/utils';
 
 interface SettingsPanelProps {
     isPrestigeEnabled: boolean;
@@ -37,6 +39,8 @@ interface SettingsPanelProps {
     onRegulationChangeImpactChange: (value: number) => void;
     selectedRegulation: string;
     regulationChanges: RegulationChange[];
+    ratingSystem: RatingSystem;
+    onRatingSystemChange: (system: RatingSystem) => void;
 }
 
 export function SettingsPanel({
@@ -58,6 +62,8 @@ export function SettingsPanel({
   onRegulationChangeImpactChange,
   selectedRegulation,
   regulationChanges,
+  ratingSystem,
+  onRatingSystemChange,
 }: SettingsPanelProps) {
 
   const currentRegulation = regulationChanges.find(r => r.value === selectedRegulation) ?? regulationChanges[1];
@@ -179,13 +185,40 @@ export function SettingsPanel({
             <Separator className="my-2"/>
             <div className="rounded-lg border p-3 shadow-sm space-y-3">
                  <Label className='flex items-center gap-2 text-base'>
+                    <BrainCircuit size={16} />
+                    Rating System
+                </Label>
+                <RadioGroup value={ratingSystem} onValueChange={(val: string) => onRatingSystemChange(val as RatingSystem)} className="grid grid-cols-2 gap-2 pt-2">
+                    <div>
+                        <RadioGroupItem value="random" id="r-random" className="peer sr-only" />
+                        <Label htmlFor="r-random" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                            Random
+                             <p className="text-xs text-muted-foreground text-center mt-1">
+                                Ratings change based on chance and volatility.
+                            </p>
+                        </Label>
+                    </div>
+                    <div>
+                        <RadioGroupItem value="progressive" id="r-progressive" className="peer sr-only" />
+                        <Label htmlFor="r-progressive" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                            Progressive
+                             <p className="text-xs text-muted-foreground text-center mt-1">
+                                Performance-based deterministic rating changes.
+                            </p>
+                        </Label>
+                    </div>
+                </RadioGroup>
+            </div>
+            <Separator className="my-2"/>
+            <div className="rounded-lg border p-3 shadow-sm space-y-3">
+                 <Label className='flex items-center gap-2 text-base'>
                     <SlidersHorizontal size={16} />
                     Simulation Variance
                 </Label>
-                <div className='space-y-4 pt-2'>
+                <div className={cn('space-y-4 pt-2 transition-opacity', ratingSystem === 'progressive' && 'opacity-50 ')}>
                      <div className='space-y-2'>
                         <div className="flex justify-between items-center">
-                            <Label htmlFor="driver-volatility" className='flex items-center gap-2'>
+                            <Label htmlFor="driver-volatility" className={cn('flex items-center gap-2')}>
                                 <BarChartHorizontal size={16} className='text-muted-foreground' />
                                 Driver Rating Volatility
                             </Label>
@@ -196,9 +229,10 @@ export function SettingsPanel({
                             min={0} max={2} step={0.1}
                             value={[driverVolatility]}
                             onValueChange={(value) => onDriverVolatilityChange(value[0])}
+                            disabled={ratingSystem === 'progressive'}
                         />
                          <p className="text-xs text-muted-foreground pt-1">
-                            Controls the magnitude of driver rating changes in the off-season.
+                            Controls random driver rating changes. (Random Mode only)
                         </p>
                     </div>
                      <div className='space-y-2'>
@@ -227,5 +261,7 @@ export function SettingsPanel({
     </Sheet>
   );
 }
+
+    
 
     

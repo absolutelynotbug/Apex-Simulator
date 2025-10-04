@@ -16,6 +16,7 @@ import type {
   DriverCareerStats,
   EngineSupplier,
   OffSeasonResult,
+  RatingSystem,
 } from '@/lib/types';
 
 export async function simulateSeason(
@@ -42,6 +43,7 @@ export async function advanceToNextSeason(
   isCareerModeEnabled: boolean,
   driverVolatility: number,
   regulationChangeImpact: number,
+  ratingSystem: RatingSystem,
 ): Promise<OffSeasonResult> {
   const result = await runOffSeason(
     seasonResult,
@@ -56,6 +58,7 @@ export async function advanceToNextSeason(
     isCareerModeEnabled,
     driverVolatility,
     regulationChangeImpact,
+    ratingSystem,
   );
   return result;
 }
@@ -128,6 +131,7 @@ export async function simulateMultipleSeasons(
       false, // Career mode is disabled for multi-season sim
       1.0, // Default volatility for multi-season
       1.0, // Default impact for multi-season
+      'random' // Always use random for multi-season for now
     );
     
     // 4. Update state for the next season
@@ -196,3 +200,5 @@ export async function simulateMultipleSeasons(
     careerStats: sortedStats,
   };
 }
+
+    

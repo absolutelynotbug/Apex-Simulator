@@ -15,6 +15,7 @@ import type {
   OffSeasonActivity,
   OffSeasonResult,
   TeamOffer,
+  RatingSystem,
 } from './types';
 
 const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -676,71 +677,117 @@ async function handleRatingChanges(
   isSeasonEventsEnabled: boolean,
   driverVolatility: number,
   regulationChangeImpact: number,
+  ratingSystem: RatingSystem,
 ): Promise<{
   newDrivers: Driver[];
   newTeams: Team[];
   newEngineSuppliers: EngineSupplier[];
   offSeasonActivities: OffSeasonActivity[];
 }> {
-  const newDrivers = currentDrivers.map((driver) => {
-    let change = 0;
-    const currentRating = driver.rating;
+  let newDrivers = [...currentDrivers];
 
-    // Handle Free Agents
-    if (driver.teamId === null) {
-      change = (Math.random() * 3 - 1.5) * driverVolatility; // Random change between -1.5 and 1.5
-    } else {
-      // Handle drivers with teams based on standings
-      const standing = seasonResult.driverStandings.find(
-        (s) => s.driverId === driver.id
-      );
-      
-      if (standing) {
-        if (standing.position <= 5) {
-          change = (Math.random() * 1.5) * driverVolatility; // Better performance, higher chance to increase: [0, 1.5)
-        } else if (standing.position > 15) {
-          change = (Math.random() * -1.5) * driverVolatility; // Worse performance, higher chance to decrease: (-1.5, 0]
-        } else {
-          change = (Math.random() * 2 - 1) * driverVolatility; // Mid-field, can go either way: [-1, 1)
-        }
+  if (ratingSystem === 'random') {
+    newDrivers = currentDrivers.map((driver) => {
+      let change = 0;
+      const currentRating = driver.rating;
+
+      if (driver.teamId === null) {
+        change = (Math.random() * 3 - 1.5) * driverVolatility; // Random change between -1.5 and 1.5
       } else {
-        // Driver didn't participate or no standing found, small random change
-        change = (Math.random() * 2 - 1) * driverVolatility; 
+        const standing = seasonResult.driverStandings.find((s) => s.driverId === driver.id);
+        
+        if (standing) {
+          if (standing.position <= 5) {
+            change = (Math.random() * 1.5) * driverVolatility;
+          } else if (standing.position > 15) {
+            change = (Math.random() * -1.5) * driverVolatility;
+          } else {
+            change = (Math.random() * 2 - 1) * driverVolatility;
+          }
+        } else {
+          change = (Math.random() * 2 - 1) * driverVolatility; 
+        }
       }
-    }
 
-    // Apply special logic for min/max ratings
-    if (currentRating >= 10.0) {
-      // If at max, change can only be negative or zero
-      change = (Math.random() * -2) * driverVolatility; // [ -2, 0 ]
-    } else if (currentRating <= 1.0) {
-      // If at min, change can only be positive or zero
-      change = (Math.random() * 2) * driverVolatility; // [ 0, 2 ]
-    }
+      if (currentRating >= 10.0) {
+        change = (Math.random() * -2) * driverVolatility;
+      } else if (currentRating <= 1.0) {
+        change = (Math.random() * 2) * driverVolatility;
+      }
 
-    // Ensure the change is within the overall bounds
-    let ratingChange = Math.max(-2, Math.min(2, change));
-    
-    // Add development boost for young drivers
-    if (driver.age <= 20) {
-        ratingChange += 0.5 * driverVolatility;
-    }
-    
-    // Calculate and clamp the new rating between 1 and 10
-    const newRating = Math.max(1, Math.min(10, currentRating + ratingChange));
-    
-    return { ...driver, rating: newRating };
-  });
+      let ratingChange = Math.max(-2, Math.min(2, change));
+      
+      if (driver.age <= 20) {
+          ratingChange += 0.5 * driverVolatility;
+      }
+      
+      const newRating = Math.max(1, Math.min(10, currentRating + ratingChange));
+      
+      return { ...driver, rating: newRating };
+    });
+  } else { // Progressive system
+     newDrivers = currentDrivers.map(driver => {
+        let ratingChange = 0;
+        const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
+
+        // Age boost
+        if (driver.age < 23) {
+            ratingChange += 0.2;
+        }
+
+        if (standing) {
+            // DNF penalty
+            ratingChange -= standing.dnfs * 0.1;
+
+            // Podium/Win bonus
+            if (standing.podiums > 0) {
+                ratingChange += 0.2;
+            }
+            if (standing.wins > 0) {
+                ratingChange += 0.2; // This is *in addition* to the podium bonus
+            }
+            if (standing.wins > 5) {
+                ratingChange += 0.2;
+            }
+
+            // Teammate comparison
+            const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
+            if (teammate) {
+                const teammateStanding = seasonResult.driverStandings.find(s => s.driverId === teammate.id);
+                if (teammateStanding) {
+                    const positionDiff = teammateStanding.position - standing.position; // Positive if driver is ahead
+                    if (Math.abs(positionDiff) <= 1) {
+                        ratingChange += 0.2; // Finished next to teammate
+                    } else if (positionDiff > 1) { // Driver finished ahead
+                        if (positionDiff === 2) {
+                            ratingChange += 0.2; // 2 positions ahead
+                        } else if (positionDiff >= 3) {
+                           ratingChange += 0.2; // 3+ positions ahead
+                        }
+                    } else { // Driver finished behind
+                        if (positionDiff <= -3) {
+                            const penalty = (Math.abs(positionDiff) - 2) * -0.2;
+                            ratingChange += penalty;
+                        }
+                        // No change for finishing 2 positions behind
+                    }
+                }
+            }
+        }
+        
+        const newRating = Math.max(1, Math.min(10, driver.rating + ratingChange));
+        return { ...driver, rating: newRating };
+    });
+  }
+
 
   const offSeasonActivities: OffSeasonActivity[] = [];
 
-  // Decrement engine contract remaining years if contracts are enabled
   let updatedTeams = currentTeams.map(team => ({
       ...team,
       engineContractRemaining: isContractsEnabled ? Math.max(0, team.engineContractRemaining - 1) : 1,
   }));
 
-  // Handle engine supplier changes
   for (const team of updatedTeams) {
     const teamIndex = updatedTeams.findIndex(t => t.id === team.id);
     if (teamIndex === -1) continue;
@@ -749,14 +796,14 @@ async function handleRatingChanges(
 
     if (shouldConsiderSwitch) {
         const currentEngine = currentEngineSuppliers.find(e => e.id === team.engineSupplierId)!;
-        const newDuration = Math.floor(Math.random() * 3) + 2; // 2-4 years
+        const newDuration = Math.floor(Math.random() * 3) + 2; 
         
         const isWorksTeam = currentEngine.isWorksTeam && team.name.includes(currentEngine.name.split(' ')[0]);
         if (isWorksTeam) {
             updatedTeams[teamIndex].engineContractRemaining = newDuration;
              offSeasonActivities.push({
                 type: 'engine',
-                driverName: team.name, // Using driverName to pass team name
+                driverName: team.name, 
                 message: `${team.name} has renewed its Power Unit partnership for another ${newDuration} years.`
             });
             continue;
@@ -795,13 +842,13 @@ async function handleRatingChanges(
         let prestigeChange = 0;
         if (standing) {
             if (standing.position <= 3) {
-                prestigeChange = Math.random() * 1.0 + 0.5; // 0.5 to 1.5
+                prestigeChange = Math.random() * 1.0 + 0.5;
             } else if (standing.position <= 5) {
-                prestigeChange = Math.random() * 0.5; // 0 to 0.5
+                prestigeChange = Math.random() * 0.5;
             } else if (standing.position <= 7) {
                 prestigeChange = 0;
             } else {
-                prestigeChange = (Math.random() * -0.5 - 0.5); // -0.5 to -1.0
+                prestigeChange = (Math.random() * -0.5 - 0.5);
             }
         }
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
@@ -825,11 +872,9 @@ async function handleRatingChanges(
       return { ...engine, rating: newRating };
   });
 
-  // Season Events
   if (isSeasonEventsEnabled) {
       const eventMagnitude = Math.abs(regulationChange.max);
       
-      // Team Events
       const teamsCopy = [...newTeams];
       let teamBreakthroughs = 0;
       let teamIssues = 0;
@@ -843,7 +888,7 @@ async function handleRatingChanges(
               const teamRank = newTeams.sort((a,b) => b.performanceRating - a.performanceRating).findIndex(t => t.id === team.id);
 
               if (team.prestige < 6.0 && teamRank > 5 && teamBreakthroughs < 2 && Math.random() < 0.3) {
-                  newTeams[teamIndex].performanceRating += (eventMagnitude * 0.75); // Smaller boost for backmarkers
+                  newTeams[teamIndex].performanceRating += (eventMagnitude * 0.75); 
                   newTeams[teamIndex].prestige += 1.0;
                   offSeasonActivities.push({
                       type: 'breakthrough',
@@ -885,7 +930,6 @@ async function handleRatingChanges(
           }
       }
 
-      // Engine Events
       const engineSuppliersCopy = [...newEngineSuppliers];
       let engineBreakthroughs = 0;
       let engineIssues = 0;
@@ -915,7 +959,6 @@ async function handleRatingChanges(
       }
   }
   
-  // Clamp all team and engine ratings after all changes
   const finalTeams = newTeams.map(team => ({
       ...team,
       performanceRating: Math.max(1, Math.min(10, team.performanceRating)),
@@ -943,10 +986,10 @@ export async function runOffSeason(
   isCareerModeEnabled: boolean,
   driverVolatility: number,
   regulationChangeImpact: number,
+  ratingSystem: RatingSystem,
 ): Promise<OffSeasonResult> {
   let allOffSeasonActivities: OffSeasonActivity[] = [];
 
-  // 1. Handle retirements and aging
   const { agedDrivers, retiredDrivers } = await handleRetirementsAndAging(currentDrivers);
   const retirementActivities: OffSeasonActivity[] = retiredDrivers.map(d => ({
     type: 'retirement',
@@ -955,7 +998,6 @@ export async function runOffSeason(
   }));
   allOffSeasonActivities.push(...retirementActivities);
 
-  // 2. Handle transfers
   const { updatedDrivers, transfers, contractActivities, playerOffers } = await handleDriverTransfers(
     seasonResult,
     agedDrivers,
@@ -983,7 +1025,6 @@ export async function runOffSeason(
   });
   allOffSeasonActivities.push(...transferActivities);
 
-  // 3. Handle rating changes and team performance changes
   const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities: ratingChangeActivities } = await handleRatingChanges(
     seasonResult,
     updatedDrivers,
@@ -995,6 +1036,7 @@ export async function runOffSeason(
     isSeasonEventsEnabled,
     driverVolatility,
     regulationChangeImpact,
+    ratingSystem,
   );
   allOffSeasonActivities.push(...ratingChangeActivities);
 
@@ -1006,3 +1048,5 @@ export async function runOffSeason(
     playerOffers,
   };
 }
+
+    

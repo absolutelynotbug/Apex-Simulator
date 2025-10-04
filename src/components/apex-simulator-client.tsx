@@ -14,6 +14,7 @@ import type {
   DriverCareerStats,
   EngineSupplier,
   TeamOffer,
+  RatingSystem,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -129,6 +130,7 @@ export function ApexSimulatorClient({
   const [isCareerModeEnabled, setIsCareerModeEnabled] = useState(false);
   const [driverVolatility, setDriverVolatility] = useState(1.0);
   const [regulationChangeImpact, setRegulationChangeImpact] = useState(1.0);
+  const [ratingSystem, setRatingSystem] = useState<RatingSystem>('random');
   
   const { toast } = useToast();
   
@@ -153,7 +155,8 @@ export function ApexSimulatorClient({
             isSeasonEventsEnabled,
             isCareerModeEnabled,
             driverVolatility,
-            regulationChangeImpact
+            regulationChangeImpact,
+            ratingSystem,
           );
           // Only update activities, not the driver/team data itself until user confirms
           setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
@@ -458,6 +461,7 @@ export function ApexSimulatorClient({
         isCareerModeEnabled,
         driverVolatility,
         regulationChangeImpact,
+        ratingSystem,
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -818,6 +822,8 @@ export function ApexSimulatorClient({
             onRegulationChangeImpactChange={setRegulationChangeImpact}
             selectedRegulation={selectedRegulation}
             regulationChanges={regulationChanges}
+            ratingSystem={ratingSystem}
+            onRatingSystemChange={setRatingSystem}
           />
         </div>
       </header>
@@ -965,5 +971,7 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
 
     
