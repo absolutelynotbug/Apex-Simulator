@@ -1,4 +1,5 @@
 
+
 'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
@@ -762,7 +763,8 @@ async function handleRatingChanges(
                         if (positionDiff === 2) {
                             ratingChange += 0.2; // 2 positions ahead
                         } else if (positionDiff >= 3) {
-                           ratingChange += 0.1; // 3+ positions ahead
+                           const bonus = (positionDiff - 2) * 0.1;
+                           ratingChange += 0.2 + bonus;
                         }
                     } else { // Driver finished behind
                         if (positionDiff <= -3) {
@@ -841,15 +843,15 @@ async function handleRatingChanges(
         const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
         let prestigeChange = 0;
         if (standing) {
-            if (standing.position <= 3) {
-                prestigeChange = Math.random() * 1.0 + 0.5;
-            } else if (standing.position <= 5) {
-                prestigeChange = Math.random() * 0.5;
-            } else if (standing.position <= 7) {
-                prestigeChange = 0;
-            } else {
-                prestigeChange = (Math.random() * -0.5 - 0.5);
-            }
+           if (standing.position <= 3) {
+             prestigeChange = Math.random() * 1.0 + 0.5;
+           } else if (standing.position <= 5) {
+             prestigeChange = Math.random() * 0.5;
+           } else if (standing.position <= 7) {
+             prestigeChange = 0;
+           } else {
+             prestigeChange = Math.random() * -0.5 - 0.5;
+           }
         }
         newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
     }
