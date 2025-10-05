@@ -762,7 +762,7 @@ async function handleRatingChanges(
                         if (positionDiff === 2) {
                             ratingChange += 0.2; // 2 positions ahead
                         } else if (positionDiff >= 3) {
-                           ratingChange += 0.2; // 3+ positions ahead
+                           ratingChange += 0.1; // 3+ positions ahead
                         }
                     } else { // Driver finished behind
                         if (positionDiff <= -3) {
@@ -1048,5 +1048,3 @@ export async function runOffSeason(
     playerOffers,
   };
 }
-
-    
