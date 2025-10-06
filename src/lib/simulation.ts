@@ -763,8 +763,8 @@ async function handleRatingChanges(
                         if (positionDiff === 2) {
                             ratingChange += 0.2; // 2 positions ahead
                         } else if (positionDiff >= 3) {
-                           const bonus = (positionDiff - 2) * 0.1;
-                           ratingChange += 0.2 + bonus;
+                           const bonus = 0.2 + (positionDiff - 2) * 0.1;
+                           ratingChange += bonus;
                         }
                     } else { // Driver finished behind
                         if (positionDiff <= -3) {
@@ -848,19 +848,27 @@ async function handleRatingChanges(
 
       let perfChange = 0;
 
+      // Driver rating contribution
+      const teamDrivers = newDrivers.filter(d => d.teamId === team.id);
+      for(const driver of teamDrivers) {
+          if (driver.rating >= 8.0) {
+              perfChange += 0.2;
+          }
+      }
+
       if (standing && ranking) {
         const performanceDelta = ranking.expectedPosition - standing.position;
 
         if (performanceDelta >= 3) {
-          perfChange = 0.25 + (performanceDelta * 0.1);
+          perfChange += 0.25 + (performanceDelta * 0.1);
         } else if (performanceDelta >= 1) {
-          perfChange = 0.15;
+          perfChange += 0.15;
         } else if (performanceDelta === 0) {
-          perfChange = 0;
+          // No change
         } else if (performanceDelta >= -2) {
-          perfChange = -0.2;
+          perfChange += -0.2;
         } else {
-          perfChange = -0.25 + (performanceDelta * 0.1);
+          perfChange += -0.25 + (performanceDelta * 0.1);
         }
       }
       
