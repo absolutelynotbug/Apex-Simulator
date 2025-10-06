@@ -734,6 +734,10 @@ async function handleRatingChanges(
         // Age boost
         if (driver.age < 23) {
             ratingChange += 0.2;
+        } else if (driver.age >= 35 && driver.age <= 39) {
+            ratingChange -= 0.2;
+        } else if (driver.age >= 40) {
+            ratingChange -= 0.4;
         }
 
         if (standing) {
