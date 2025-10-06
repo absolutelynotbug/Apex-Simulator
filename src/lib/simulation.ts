@@ -835,29 +835,65 @@ async function handleRatingChanges(
     }
   }
 
-  let newTeams = updatedTeams.map((team) => {
-    let perfChange = (Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min) * regulationChangeImpact;
-    
-    let newPrestige = team.prestige;
-    if (isPrestigeEnabled) {
-        const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
-        let prestigeChange = 0;
-        if (standing) {
-           if (standing.position <= 3) {
-             prestigeChange = Math.random() * 1.0 + 0.5;
-           } else if (standing.position <= 5) {
-             prestigeChange = Math.random() * 0.5;
-           } else if (standing.position <= 7) {
-             prestigeChange = 0;
-           } else {
-             prestigeChange = Math.random() * -0.5 - 0.5;
-           }
-        }
-        newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
-    }
+  let newTeams: Team[];
 
-    return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
-  });
+  if (ratingSystem === 'progressive') {
+    const preSeasonRanking = [...updatedTeams]
+      .sort((a, b) => b.performanceRating - a.performanceRating)
+      .map((team, index) => ({ teamId: team.id, expectedPosition: index + 1 }));
+
+    newTeams = updatedTeams.map(team => {
+      const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
+      const ranking = preSeasonRanking.find(r => r.teamId === team.id);
+
+      let perfChange = 0;
+
+      if (standing && ranking) {
+        const performanceDelta = ranking.expectedPosition - standing.position;
+
+        if (performanceDelta >= 3) {
+          perfChange = 0.25 + (performanceDelta * 0.1);
+        } else if (performanceDelta >= 1) {
+          perfChange = 0.15;
+        } else if (performanceDelta === 0) {
+          perfChange = 0;
+        } else if (performanceDelta >= -2) {
+          perfChange = -0.2;
+        } else {
+          perfChange = -0.25 + (performanceDelta * 0.1);
+        }
+      }
+      
+      let newPrestige = team.prestige;
+      if (isPrestigeEnabled && standing) {
+          let prestigeChange = 0;
+          if (standing.position <= 3) prestigeChange = Math.random() * 1.0 + 0.5;
+          else if (standing.position <= 5) prestigeChange = Math.random() * 0.5;
+          else if (standing.position > 7) prestigeChange = Math.random() * -0.5 - 0.5;
+          newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
+      }
+
+      return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
+    });
+  } else {
+    newTeams = updatedTeams.map((team) => {
+        let perfChange = (Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min) * regulationChangeImpact;
+        
+        let newPrestige = team.prestige;
+        if (isPrestigeEnabled) {
+            const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
+            let prestigeChange = 0;
+            if (standing) {
+               if (standing.position <= 3) prestigeChange = Math.random() * 1.0 + 0.5;
+               else if (standing.position <= 5) prestigeChange = Math.random() * 0.5;
+               else if (standing.position > 7) prestigeChange = Math.random() * -0.5 - 0.5;
+            }
+            newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
+        }
+
+        return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
+    });
+  }
   
   let newEngineSuppliers = currentEngineSuppliers.map(engine => {
       let minChange = -1;
@@ -890,6 +926,14 @@ async function handleRatingChanges(
               const teamRank = newTeams.sort((a,b) => b.performanceRating - a.performanceRating).findIndex(t => t.id === team.id);
 
               if (team.prestige < 6.0 && teamRank > 5 && teamBreakthroughs < 2 && Math.random() < 0.3) {
+                  let stagnationPenalty = 0;
+                  if (regulationChange.value === 'small') {
+                    stagnationPenalty = -0.5;
+                  } else if (regulationChange.value === 'medium') {
+                    stagnationPenalty = -1.25;
+                  } else if (regulationChange.value === 'big') {
+                    stagnationPenalty = -2.0;
+                  }
                   newTeams[teamIndex].performanceRating += (eventMagnitude * 0.75); 
                   newTeams[teamIndex].prestige += 1.0;
                   offSeasonActivities.push({
@@ -1050,3 +1094,5 @@ export async function runOffSeason(
     playerOffers,
   };
 }
+
+    
