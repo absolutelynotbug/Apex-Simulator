@@ -731,7 +731,7 @@ async function handleRatingChanges(
         let ratingChange = 0;
         const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
 
-        // Age boost
+        // Age boost/penalty
         if (driver.age < 23) {
             ratingChange += 0.2;
         } else if (driver.age >= 35 && driver.age <= 39) {
@@ -741,6 +741,11 @@ async function handleRatingChanges(
         }
 
         if (standing) {
+            // Pointless season penalty
+            if (standing.points === 0) {
+                ratingChange -= 0.2;
+            }
+            
             // DNF penalty
             ratingChange -= standing.dnfs * 0.1;
 
@@ -767,7 +772,7 @@ async function handleRatingChanges(
                         if (positionDiff === 2) {
                             ratingChange += 0.2; // 2 positions ahead
                         } else if (positionDiff >= 3) {
-                           const bonus = 0.2 + (positionDiff - 2) * 0.1;
+                           const bonus = 0.1 + (positionDiff - 2) * 0.1;
                            ratingChange += bonus;
                         }
                     } else { // Driver finished behind
@@ -851,6 +856,11 @@ async function handleRatingChanges(
       const ranking = preSeasonRanking.find(r => r.teamId === team.id);
 
       let perfChange = 0;
+      
+      // Pointless season penalty
+      if (standing && standing.points === 0) {
+        perfChange -= 0.5;
+      }
 
       // Driver rating contribution
       const teamDrivers = newDrivers.filter(d => d.teamId === team.id);
@@ -861,10 +871,10 @@ async function handleRatingChanges(
       }
 
       if (standing && ranking) {
-        const performanceDelta = ranking.expectedPosition - standing.position;
+        const performanceDelta = ranking.expectedPosition - standing.position; // Positive = over-performance
 
         if (performanceDelta >= 3) {
-          perfChange += 0.25 + (performanceDelta * 0.1);
+          perfChange += 0.25 + ((performanceDelta -2) * 0.1);
         } else if (performanceDelta >= 1) {
           perfChange += 0.15;
         } else if (performanceDelta === 0) {
@@ -872,7 +882,7 @@ async function handleRatingChanges(
         } else if (performanceDelta >= -2) {
           perfChange += -0.2;
         } else {
-          perfChange += -0.25 + (performanceDelta * 0.1);
+          perfChange += -0.25 + ((performanceDelta + 2) * 0.1);
         }
       }
       
