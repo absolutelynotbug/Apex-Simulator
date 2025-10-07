@@ -127,28 +127,28 @@ export function DriverEditor({
 
         return (
              <Card key={driver.id} className={cn("bg-card/80 border-border/60 flex flex-col group/card", driver.isPlayer && "border-blue-400 ring-2 ring-blue-400")}>
-                <CardHeader>
+                <CardHeader className="p-3 sm:p-4">
                 <div className='flex justify-between items-start'>
-                    <CardTitle className="flex items-center gap-3">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                     {team ? (
                     <div
-                        className="w-2 h-6 rounded-sm"
+                        className="w-1.5 h-5 sm:w-2 sm:h-6 rounded-sm"
                         style={{ backgroundColor: team?.color ?? '#ffffff' }}
                     />
-                    ) : <div className='w-2 h-6 rounded-sm bg-muted'/> }
+                    ) : <div className='w-1.5 h-5 sm:w-2 sm:h-6 rounded-sm bg-muted'/> }
                     <span className="flex-grow">{driver.name}</span>
                     </CardTitle>
                     <div className='flex items-center gap-1'>
                         {isCareerModeEnabled && (
-                            <Button variant={driver.isPlayer ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={() => onSetPlayer(driver.id)}>
-                                <UserCircle className={cn(driver.isPlayer ? "text-blue-400" : "text-muted-foreground")} />
+                            <Button variant={driver.isPlayer ? "secondary" : "ghost"} size="icon" className="h-6 w-6 sm:h-7 sm:w-7" onClick={() => onSetPlayer(driver.id)}>
+                                <UserCircle className={cn("h-4 w-4 sm:h-5 sm:w-5", driver.isPlayer ? "text-blue-400" : "text-muted-foreground")} />
                             </Button>
                         )}
-                        {!team && <Badge variant="secondary">Free Agent</Badge>}
+                        {!team && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Free Agent</Badge>}
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className='h-7 w-7 opacity-0 group-hover/card:opacity-100 transition-opacity'>
-                                    <X className='text-destructive/80' />
+                                <Button variant="ghost" size="icon" className='h-6 w-6 sm:h-7 sm:w-7 opacity-0 group-hover/card:opacity-100 transition-opacity'>
+                                    <X className='text-destructive/80 h-4 w-4 sm:h-5 sm:w-5' />
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
@@ -176,7 +176,7 @@ export function DriverEditor({
                             onDriverTeamChange(driver.id, newTeamId);
                         }}
                     >
-                        <SelectTrigger className="w-full h-8 mt-2 text-sm">
+                        <SelectTrigger className="w-full h-7 mt-2 text-xs">
                             <SelectValue placeholder="Select team" />
                         </SelectTrigger>
                         <SelectContent>
@@ -197,20 +197,20 @@ export function DriverEditor({
                     </Select>
                 </CardDescription>
                 </CardHeader>
-                <CardContent className="flex-grow flex flex-col justify-end">
+                <CardContent className="flex-grow flex flex-col justify-end p-3 sm:p-4 pt-0">
                 <div className="space-y-3">
-                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                    <div className="flex justify-between items-center text-[10px] sm:text-xs text-muted-foreground">
                         <span>Age: {driver.age}</span>
                         {isContractsEnabled && driver.teamId && (
                            <span className='flex items-center gap-1'>
-                                <FileText size={12} className='text-rose-400' />
+                                <FileText size={10} className='text-rose-400' />
                                 Contract: {driver.seasonsRemaining} yr(s)
                            </span>
                         )}
                     </div>
                     <Separator/>
                     <div className="flex justify-between items-center">
-                      <Label htmlFor={`driver-${driver.id}-rating`}>Skill Rating: {localRating.toFixed(1)}</Label>
+                      <Label htmlFor={`driver-${driver.id}-rating`} className="text-xs sm:text-sm">Skill: {localRating.toFixed(1)}</Label>
                     </div>
                     <Slider
                     id={`driver-${driver.id}-rating`}
@@ -282,7 +282,7 @@ export function DriverEditor({
                 </Dialog>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
                 {driversOnGrid.sort((a,b) => a.teamId! - b.teamId!).map((driver) => (
                    <DriverCard key={driver.id} driver={driver} />
                 ))}
@@ -295,7 +295,7 @@ export function DriverEditor({
                         <Users size={18} />
                         Free Agent Pool
                     </h3>
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                     <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
                         {freeAgents.sort((a,b) => b.rating - a.rating).map((driver) => (
                             <DriverCard key={driver.id} driver={driver} />
                         ))}
@@ -305,3 +305,5 @@ export function DriverEditor({
         </div>
     );
 }
+
+    
