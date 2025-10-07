@@ -55,7 +55,7 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
             defaultValue={value}
             onBlur={(e) => onCommit(e.target.value)}
             className={cn(
-                "w-20 h-auto p-0 border-none bg-transparent text-base text-center focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
+                "w-16 h-auto p-0 border-none bg-transparent text-sm text-center focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
                 className
             )}
         />
@@ -89,24 +89,24 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
               const driver = drivers.find(d => d.id === s.driverId);
               return (
                 <TableRow key={s.driverId}>
-                  <TableCell className="font-bold text-center text-lg flex items-center justify-center gap-2">
+                  <TableCell className="font-bold text-center text-base sm:text-lg flex items-center justify-center gap-1 sm:gap-2">
                     {s.position}
                     <div className="flex flex-col opacity-25 hover:opacity-100 transition-opacity">
                       <button onClick={() => handlePositionSwap(index, index - 1)} disabled={index === 0} className='disabled:opacity-25'><ArrowUpDown size={12} className='-rotate-90' /></button>
                       <button onClick={() => handlePositionSwap(index, index + 1)} disabled={index === standings.length - 1} className='disabled:opacity-25'><ArrowUpDown size={12} className='rotate-90'/></button>
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium flex items-center gap-2">
+                  <TableCell className="font-medium flex items-center gap-2 text-sm sm:text-base">
                     {driver?.isPlayer && <UserCircle size={16} className="text-blue-400" />}
                     {s.driverName}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 -ml-4">
+                        <Button variant="ghost" className="h-8 -ml-2 sm:-ml-4 px-2">
                           <div className="flex items-center gap-2">
                             <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: s.teamColor }} />
-                            <span className="text-muted-foreground">{s.teamName}</span>
+                            <span className="text-muted-foreground text-xs sm:text-sm">{s.teamName}</span>
                             <ChevronDown className="h-4 w-4 text-muted-foreground/50" />
                           </div>
                         </Button>
@@ -148,11 +148,11 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
                         onCommit={(value) => handleStatChange(s.driverId, 'dnfs', value)}
                     />
                   </TableCell>
-                  <TableCell className="text-right font-bold text-lg">
+                  <TableCell className="text-right font-bold text-base sm:text-lg">
                     <EditableCell 
                         value={s.points}
                         onCommit={(value) => handleStatChange(s.driverId, 'points', value)}
-                        className="text-right font-bold text-lg"
+                        className="text-right font-bold text-base sm:text-lg"
                     />
                   </TableCell>
                 </TableRow>
@@ -164,4 +164,3 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
     </Card>
   );
 }
-

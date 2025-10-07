@@ -61,7 +61,6 @@ import {
   Handshake,
   UserCircle,
   X,
-  Smartphone,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -785,19 +784,19 @@ export function ApexSimulatorClient({
         <div className="container mx-auto p-4 sm:p-6 lg:p-8">
           <header className="flex justify-between items-start mb-8">
             <div className="flex items-center gap-4">
-                <Logo className="h-10 w-10" />
+                <Logo className="h-8 w-8 sm:h-10 sm:w-10" />
                 <div>
-                <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-primary">
                     Apex Simulator
                 </h1>
-                <p className="text-muted-foreground">
+                <p className="text-muted-foreground text-sm sm:text-base">
                     Craft your own F1 reality. Adjust ratings, simulate seasons.
                 </p>
                 </div>
             </div>
             <div className="flex items-center gap-2">
               <div className="flex flex-col items-end">
-                <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm sm:text-lg font-semibold text-muted-foreground">
                     {isCareerModeEnabled && drivers.some(d => d.isPlayer) && <UserCircle size={18} className='text-blue-400'/>}
                     <Calendar size={18} />
                     <span>Season: {seasonNumber}</span>
@@ -837,7 +836,7 @@ export function ApexSimulatorClient({
           {seasonResult ? (
             <ResultsView />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
               <div className="lg:col-span-2">
                 <Card className="bg-card/50">
                   <CardHeader>
@@ -881,7 +880,7 @@ export function ApexSimulatorClient({
                           Engines
                         </TabsTrigger>
                       </TabsList>
-                      <TabsContent value="teams" className="mt-6">
+                      <TabsContent value="teams" className="mt-4 md:mt-6">
                         <TeamEditor
                           teams={teams}
                           engineSuppliers={engineSuppliers}
@@ -894,7 +893,7 @@ export function ApexSimulatorClient({
                           isContractsEnabled={isContractsEnabled}
                         />
                       </TabsContent>
-                      <TabsContent value="drivers" className="mt-6">
+                      <TabsContent value="drivers" className="mt-4 md:mt-6">
                         <DriverEditor
                           drivers={drivers}
                           teams={teams}
@@ -909,7 +908,7 @@ export function ApexSimulatorClient({
                           onSetPlayer={handleSetPlayer}
                         />
                       </TabsContent>
-                      <TabsContent value="engines" className="mt-6">
+                      <TabsContent value="engines" className="mt-4 md:mt-6">
                         <EngineEditor
                           engineSuppliers={engineSuppliers}
                           teams={teams}
@@ -978,4 +977,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-

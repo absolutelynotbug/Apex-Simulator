@@ -91,12 +91,12 @@ export function TeamEditor({
 
     return (
         <div className='mt-4 pt-4 border-t border-border/50'>
-            <div className="flex justify-between items-center text-lg">
+            <div className="flex justify-between items-center text-md sm:text-lg">
                 <Label className='flex items-center gap-1.5 font-bold'>
                     <Car size={16} className="text-primary"/>
                     Overall Rating
                 </Label>
-                <Badge className="text-base">{overallRating.toFixed(2)}</Badge>
+                <Badge className="text-sm sm:text-base">{overallRating.toFixed(2)}</Badge>
             </div>
         </div>
     )
@@ -212,7 +212,7 @@ export function TeamEditor({
                 </DialogContent>
             </Dialog>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {teams.map((team) => (
             <Card key={team.id} className="bg-card/80 border-border/60 group/card">
             <CardHeader>
@@ -263,5 +263,3 @@ export function TeamEditor({
     </div>
   );
 }
-
-    

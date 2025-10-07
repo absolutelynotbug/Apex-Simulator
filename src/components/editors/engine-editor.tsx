@@ -48,7 +48,7 @@ const EditableCell = ({ value, onCommit, className }: { value: number, onCommit:
             defaultValue={value.toFixed(1)}
             onBlur={(e) => onCommit(e.target.value)}
             className={cn(
-                "w-20 h-auto p-0 border-none bg-transparent text-base text-right focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
+                "w-16 h-auto p-0 border-none bg-transparent text-sm text-right focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
                 className
             )}
         />
@@ -119,7 +119,7 @@ export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange, onA
                 </DialogContent>
             </Dialog>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {engineSuppliers.sort((a,b) => b.rating - a.rating).map((supplier) => {
             const userTeams = teams.filter(t => t.engineSupplierId === supplier.id);
             return (
@@ -160,7 +160,7 @@ export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange, onA
                       <EditableCell 
                               value={supplier.rating}
                               onCommit={(value) => handleRatingChange(supplier.id, value)}
-                              className="text-base font-bold"
+                              className="font-bold text-base"
                           />
                     </Badge>
                   </div>
@@ -185,5 +185,3 @@ export function EngineEditor({ engineSuppliers, teams, onEngineRatingChange, onA
     </div>
   );
 }
-
-    

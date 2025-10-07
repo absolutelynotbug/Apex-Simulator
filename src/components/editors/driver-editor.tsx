@@ -282,7 +282,7 @@ export function DriverEditor({
                 </Dialog>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {driversOnGrid.sort((a,b) => a.teamId! - b.teamId!).map((driver) => (
                    <DriverCard key={driver.id} driver={driver} />
                 ))}
@@ -295,7 +295,7 @@ export function DriverEditor({
                         <Users size={18} />
                         Free Agent Pool
                     </h3>
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                         {freeAgents.sort((a,b) => b.rating - a.rating).map((driver) => (
                             <DriverCard key={driver.id} driver={driver} />
                         ))}
