@@ -55,7 +55,7 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
             defaultValue={value}
             onBlur={(e) => onCommit(e.target.value)}
             className={cn(
-                "w-16 h-auto p-0 border-none bg-transparent text-sm text-center focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm",
+                "w-12 h-auto p-0 border-none bg-transparent text-xs text-center focus-visible:ring-0 focus-visible:ring-offset-0 focus:bg-muted/50 rounded-sm sm:w-16 sm:text-sm",
                 className
             )}
         />
@@ -74,13 +74,13 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[50px] text-center">Pos</TableHead>
-              <TableHead>Driver</TableHead>
-              <TableHead>Team</TableHead>
-              <TableHead className="text-center">Wins</TableHead>
-              <TableHead className="text-center hidden sm:table-cell">Podiums</TableHead>
-              <TableHead className="text-center hidden sm:table-cell">DNFs</TableHead>
-              <TableHead className="text-right">Points</TableHead>
+              <TableHead className="w-[50px] text-center px-2 sm:px-4">Pos</TableHead>
+              <TableHead className='px-2 sm:px-4'>Driver</TableHead>
+              <TableHead className='px-2 sm:px-4'>Team</TableHead>
+              <TableHead className="text-center px-2 sm:px-4">Wins</TableHead>
+              <TableHead className="text-center hidden sm:table-cell px-2 sm:px-4">Podiums</TableHead>
+              <TableHead className="text-center hidden sm:table-cell px-2 sm:px-4">DNFs</TableHead>
+              <TableHead className="text-right px-2 sm:px-4">Points</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -89,25 +89,25 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
               const driver = drivers.find(d => d.id === s.driverId);
               return (
                 <TableRow key={s.driverId}>
-                  <TableCell className="font-bold text-center text-base sm:text-lg flex items-center justify-center gap-1 sm:gap-2">
+                  <TableCell className="font-bold text-center text-sm sm:text-lg flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4">
                     {s.position}
                     <div className="flex flex-col opacity-25 hover:opacity-100 transition-opacity">
                       <button onClick={() => handlePositionSwap(index, index - 1)} disabled={index === 0} className='disabled:opacity-25'><ArrowUpDown size={12} className='-rotate-90' /></button>
                       <button onClick={() => handlePositionSwap(index, index + 1)} disabled={index === standings.length - 1} className='disabled:opacity-25'><ArrowUpDown size={12} className='rotate-90'/></button>
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium flex items-center gap-2 text-sm sm:text-base">
+                  <TableCell className="font-medium flex items-center gap-2 text-xs sm:text-base px-2 sm:px-4">
                     {driver?.isPlayer && <UserCircle size={16} className="text-blue-400" />}
                     {s.driverName}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-2 sm:px-4">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 -ml-2 sm:-ml-4 px-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-4 rounded-sm" style={{ backgroundColor: s.teamColor }} />
-                            <span className="text-muted-foreground text-xs sm:text-sm">{s.teamName}</span>
-                            <ChevronDown className="h-4 w-4 text-muted-foreground/50" />
+                        <Button variant="ghost" className="h-8 -ml-2 px-1 sm:px-2">
+                          <div className="flex items-center gap-1 sm:gap-2">
+                            <div className="w-1.5 h-3 sm:w-2 sm:h-4 rounded-sm" style={{ backgroundColor: s.teamColor }} />
+                            <span className="text-muted-foreground text-[10px] sm:text-sm">{s.teamName}</span>
+                            <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground/50" />
                           </div>
                         </Button>
                       </DropdownMenuTrigger>
@@ -130,29 +130,29 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center px-2 sm:px-4">
                     <EditableCell 
                         value={s.wins}
                         onCommit={(value) => handleStatChange(s.driverId, 'wins', value)}
                     />
                   </TableCell>
-                  <TableCell className="text-center hidden sm:table-cell">
+                  <TableCell className="text-center hidden sm:table-cell px-2 sm:px-4">
                     <EditableCell 
                         value={s.podiums}
                         onCommit={(value) => handleStatChange(s.driverId, 'podiums', value)}
                     />
                   </TableCell>
-                  <TableCell className="text-center hidden sm:table-cell">
+                  <TableCell className="text-center hidden sm:table-cell px-2 sm:px-4">
                     <EditableCell 
                         value={s.dnfs}
                         onCommit={(value) => handleStatChange(s.driverId, 'dnfs', value)}
                     />
                   </TableCell>
-                  <TableCell className="text-right font-bold text-base sm:text-lg">
+                  <TableCell className="text-right font-bold text-sm sm:text-lg px-2 sm:px-4">
                     <EditableCell 
                         value={s.points}
                         onCommit={(value) => handleStatChange(s.driverId, 'points', value)}
-                        className="text-right font-bold text-base sm:text-lg"
+                        className="text-right font-bold text-sm sm:text-lg"
                     />
                   </TableCell>
                 </TableRow>
