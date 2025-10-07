@@ -1,3 +1,4 @@
+
 import type { RaceResult } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -23,7 +24,7 @@ export function RaceRecaps({ results }: RaceRecapsProps) {
         }}>
             <CarouselContent>
                 {results.map((result, index) => (
-                <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
+                <CarouselItem key={index} className="sm:basis-1/2 lg:basis-1/3">
                     <div className="p-1">
                         <Card className="h-full flex flex-col">
                             <CardHeader>
@@ -47,3 +48,4 @@ export function RaceRecaps({ results }: RaceRecapsProps) {
 }
 
     
+

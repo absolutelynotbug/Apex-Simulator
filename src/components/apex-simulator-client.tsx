@@ -123,7 +123,6 @@ export function ApexSimulatorClient({
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
   const [hasAdvanced, setHasAdvanced] = useState(false);
   const [hasPlayerDecidedContract, setHasPlayerDecidedContract] = useState(false);
-  const [isMobileView, setIsMobileView] = useState(false);
   
   // Settings state
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
@@ -633,8 +632,8 @@ export function ApexSimulatorClient({
                     </TabsContent>
                 )}
             </Tabs>
-          <div className="flex justify-center items-start gap-4 mt-6">
-            <Card className={cn(hasAdvanced && 'w-96')}>
+          <div className="flex flex-col md:flex-row justify-center items-start gap-4 mt-6">
+            <Card className={cn("w-full md:w-96", hasAdvanced && 'md:w-96')}>
                <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Wrench /> Next Season Setup
@@ -782,8 +781,7 @@ export function ApexSimulatorClient({
   }
 
   return (
-    <div className={cn("transition-all duration-300", isMobileView && "w-full h-full flex justify-center items-center ")}>
-      <div className={cn("w-full transition-all duration-300", isMobileView && "max-w-sm aspect-[9/18] bg-background border-8 border-border rounded-2xl p-2 overflow-y-auto ")}>
+    <div className="w-full">
         <div className="container mx-auto p-4 sm:p-6 lg:p-8">
           <header className="flex justify-between items-start mb-8">
             <div className="flex items-center gap-4">
@@ -805,10 +803,6 @@ export function ApexSimulatorClient({
                     <span>Season: {seasonNumber}</span>
                 </div>
                 <div className='flex items-center gap-2'>
-                  <div className="flex items-center space-x-2">
-                    <Switch id="mobile-view" checked={isMobileView} onCheckedChange={setIsMobileView} />
-                    <Label htmlFor="mobile-view" className='text-xs text-muted-foreground/80 flex items-center gap-1.5'><Smartphone size={12}/>Mobile View</Label>
-                  </div>
                   <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
                       <RefreshCw size={12} className="mr-1" />
                       Reset Simulation
@@ -843,7 +837,7 @@ export function ApexSimulatorClient({
           {seasonResult ? (
             <ResultsView />
           ) : (
-            <div className="grid lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
                 <Card className="bg-card/50">
                   <CardHeader>
@@ -928,7 +922,7 @@ export function ApexSimulatorClient({
                   </CardContent>
                 </Card>
               </div>
-              <div className="lg:col-span-1">
+              <div className="lg:col-span-1 space-y-4">
                 <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
                   <CardHeader>
                     <CardTitle>Ready to Race?</CardTitle>
@@ -981,7 +975,7 @@ export function ApexSimulatorClient({
             </div>
           )}
         </div>
-      </div>
     </div>
   );
 }
+

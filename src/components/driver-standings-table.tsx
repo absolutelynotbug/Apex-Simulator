@@ -1,3 +1,4 @@
+
 import type { DriverStanding, Team, Driver } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -77,8 +78,8 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
               <TableHead>Driver</TableHead>
               <TableHead>Team</TableHead>
               <TableHead className="text-center">Wins</TableHead>
-              <TableHead className="text-center">Podiums</TableHead>
-              <TableHead className="text-center">DNFs</TableHead>
+              <TableHead className="text-center hidden sm:table-cell">Podiums</TableHead>
+              <TableHead className="text-center hidden sm:table-cell">DNFs</TableHead>
               <TableHead className="text-right">Points</TableHead>
             </TableRow>
           </TableHeader>
@@ -135,13 +136,13 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
                         onCommit={(value) => handleStatChange(s.driverId, 'wins', value)}
                     />
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center hidden sm:table-cell">
                     <EditableCell 
                         value={s.podiums}
                         onCommit={(value) => handleStatChange(s.driverId, 'podiums', value)}
                     />
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center hidden sm:table-cell">
                     <EditableCell 
                         value={s.dnfs}
                         onCommit={(value) => handleStatChange(s.driverId, 'dnfs', value)}
@@ -163,3 +164,4 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
     </Card>
   );
 }
+
