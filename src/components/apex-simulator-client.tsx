@@ -61,6 +61,7 @@ import {
   Handshake,
   UserCircle,
   X,
+  Smartphone,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -74,6 +75,8 @@ import { CareerStatsTable } from './career-stats-table';
 import { SettingsPanel } from './settings-panel';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from './ui/switch';
+import { Label } from './ui/label';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -120,6 +123,7 @@ export function ApexSimulatorClient({
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
   const [hasAdvanced, setHasAdvanced] = useState(false);
   const [hasPlayerDecidedContract, setHasPlayerDecidedContract] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(false);
   
   // Settings state
   const [isPrestigeEnabled, setIsPrestigeEnabled] = useState(true);
@@ -778,200 +782,206 @@ export function ApexSimulatorClient({
   }
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-      <header className="flex justify-between items-start mb-8">
-        <div className="flex items-center gap-4">
-            <Logo className="h-10 w-10" />
-            <div>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
-                Apex Simulator
-            </h1>
-            <p className="text-muted-foreground">
-                Craft your own F1 reality. Adjust ratings, simulate seasons.
-            </p>
-            </div>
-        </div>
-         <div className="flex items-center gap-2">
-          <div className="flex flex-col items-end">
-             <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
-                {isCareerModeEnabled && drivers.some(d => d.isPlayer) && <UserCircle size={18} className='text-blue-400'/>}
-                <Calendar size={18} />
-                <span>Season: {seasonNumber}</span>
-            </div>
-            <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
-                <RefreshCw size={12} className="mr-1" />
-                Reset Simulation
-            </Button>
-          </div>
-          <SettingsPanel
-            isPrestigeEnabled={isPrestigeEnabled}
-            onPrestigeEnabledChange={setIsPrestigeEnabled}
-            isAffiliationEnabled={isAffiliationEnabled}
-            onAffiliationEnabledChange={setIsAffiliationEnabled}
-            isEngineSupplierEnabled={isEngineSupplierEnabled}
-            onEngineSupplierEnabledChange={setIsEngineSupplierEnabled}
-            isContractsEnabled={isContractsEnabled}
-            onContractsEnabledChange={setIsContractsEnabled}
-            isSeasonEventsEnabled={isSeasonEventsEnabled}
-            onSeasonEventsEnabledChange={setIsSeasonEventsEnabled}
-            isCareerModeEnabled={isCareerModeEnabled}
-            onCareerModeEnabledChange={setIsCareerModeEnabled}
-            driverVolatility={driverVolatility}
-            onDriverVolatilityChange={setDriverVolatility}
-            regulationChangeImpact={regulationChangeImpact}
-            onRegulationChangeImpactChange={setRegulationChangeImpact}
-            selectedRegulation={selectedRegulation}
-            regulationChanges={regulationChanges}
-            ratingSystem={ratingSystem}
-            onRatingSystemChange={setRatingSystem}
-          />
-        </div>
-      </header>
-
-      {seasonResult ? (
-        <ResultsView />
-       ) : (
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <Card className="bg-card/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <SettingsIcon />
-                  Season Configuration
-                </CardTitle>
-                <div className="flex justify-between items-center">
-                    <CardDescription>
-                    Adjust team and driver ratings to influence the simulation
-                    outcome.
-                    </CardDescription>
-                    <div className="w-1/3">
-                        <Select value={selectedPreset} onValueChange={handlePresetChange}>
-                            <SelectTrigger className='text-xs h-8'>
-                                <History size={14} className='mr-1 text-muted-foreground' />
-                                <SelectValue placeholder="Load Preset" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {presets.map(p => (
-                                    <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+    <div className={cn("transition-all duration-300", isMobileView && "w-full h-full flex justify-center items-center ")}>
+      <div className={cn("w-full transition-all duration-300", isMobileView && "max-w-sm aspect-[9/18] bg-background border-8 border-border rounded-2xl p-2 overflow-y-auto ")}>
+        <div className="container mx-auto p-4 sm:p-6 lg:p-8">
+          <header className="flex justify-between items-start mb-8">
+            <div className="flex items-center gap-4">
+                <Logo className="h-10 w-10" />
+                <div>
+                <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
+                    Apex Simulator
+                </h1>
+                <p className="text-muted-foreground">
+                    Craft your own F1 reality. Adjust ratings, simulate seasons.
+                </p>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <Tabs defaultValue="teams">
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="teams">
-                      <UsersIcon className="mr-2" />
-                      Teams
-                    </TabsTrigger>
-                    <TabsTrigger value="drivers">
-                      <User className="mr-2" />
-                      Drivers
-                    </TabsTrigger>
-                    <TabsTrigger value="engines">
-                      <Zap className="mr-2" />
-                      Engines
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="teams" className="mt-6">
-                    <TeamEditor
-                      teams={teams}
-                      engineSuppliers={engineSuppliers}
-                      onTeamRatingChange={handleTeamRatingChange}
-                      onTeamPrestigeChange={handleTeamPrestigeChange}
-                      onAddTeam={handleAddTeam}
-                      onDeleteTeam={handleDeleteTeam}
-                      isPrestigeEnabled={isPrestigeEnabled}
-                      isEngineSupplierEnabled={isEngineSupplierEnabled}
-                      isContractsEnabled={isContractsEnabled}
-                    />
-                  </TabsContent>
-                  <TabsContent value="drivers" className="mt-6">
-                    <DriverEditor
-                      drivers={drivers}
-                      teams={teams}
-                      onDriverRatingChange={handleDriverRatingChange}
-                      onDriverTeamChange={handleDriverTeamChange}
-      
-                      onAddDriver={handleAddDriver}
-                      onBulkAddDrivers={handleBulkAddDrivers}
-                      onDeleteDriver={handleDeleteDriver}
-                      isContractsEnabled={isContractsEnabled}
-                      isCareerModeEnabled={isCareerModeEnabled}
-                      onSetPlayer={handleSetPlayer}
-                    />
-                  </TabsContent>
-                   <TabsContent value="engines" className="mt-6">
-                    <EngineEditor
-                      engineSuppliers={engineSuppliers}
-                      teams={teams}
-                      onEngineRatingChange={handleEngineRatingChange}
-                      onAddEngine={handleAddEngine}
-                      onDeleteEngine={handleDeleteEngine}
-                    />
-                  </TabsContent>
-                </Tabs>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="lg:col-span-1">
-             <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
-              <CardHeader>
-                <CardTitle>Ready to Race?</CardTitle>
-                <CardDescription>
-                  Once you've set your ratings, start the season simulation to
-                  see who comes out on top.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Button
-                  size="lg"
-                  className="w-full text-lg"
-                  onClick={handleRunSimulation}
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Simulating...
-                    </>
-                  ) : (
-                    <>
-                      <Play className="mr-2 h-5 w-5" />
-                      Simulate Season
-                    </>
-                  )}
-                </Button>
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  className="w-full text-lg"
-                  onClick={handleMultiSeasonSimulation}
-                  disabled={isLoading || isCareerModeEnabled}
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Simulating...
-                    </>
-                  ) : (
-                    <>
-                      <FastForward className="mr-2 h-5 w-5" />
-                      Simulate 10 Seasons
-                    </>
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex flex-col items-end">
+                <div className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
+                    {isCareerModeEnabled && drivers.some(d => d.isPlayer) && <UserCircle size={18} className='text-blue-400'/>}
+                    <Calendar size={18} />
+                    <span>Season: {seasonNumber}</span>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <div className="flex items-center space-x-2">
+                    <Switch id="mobile-view" checked={isMobileView} onCheckedChange={setIsMobileView} />
+                    <Label htmlFor="mobile-view" className='text-xs text-muted-foreground/80 flex items-center gap-1.5'><Smartphone size={12}/>Mobile View</Label>
+                  </div>
+                  <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
+                      <RefreshCw size={12} className="mr-1" />
+                      Reset Simulation
+                  </Button>
+                </div>
+              </div>
+              <SettingsPanel
+                isPrestigeEnabled={isPrestigeEnabled}
+                onPrestigeEnabledChange={setIsPrestigeEnabled}
+                isAffiliationEnabled={isAffiliationEnabled}
+                onAffiliationEnabledChange={setIsAffiliationEnabled}
+                isEngineSupplierEnabled={isEngineSupplierEnabled}
+                onEngineSupplierEnabledChange={setIsEngineSupplierEnabled}
+                isContractsEnabled={isContractsEnabled}
+                onContractsEnabledChange={setIsContractsEnabled}
+                isSeasonEventsEnabled={isSeasonEventsEnabled}
+                onSeasonEventsEnabledChange={setIsSeasonEventsEnabled}
+                isCareerModeEnabled={isCareerModeEnabled}
+                onCareerModeEnabledChange={setIsCareerModeEnabled}
+                driverVolatility={driverVolatility}
+                onDriverVolatilityChange={setDriverVolatility}
+                regulationChangeImpact={regulationChangeImpact}
+                onRegulationChangeImpactChange={setRegulationChangeImpact}
+                selectedRegulation={selectedRegulation}
+                regulationChanges={regulationChanges}
+                ratingSystem={ratingSystem}
+                onRatingSystemChange={setRatingSystem}
+              />
+            </div>
+          </header>
+
+          {seasonResult ? (
+            <ResultsView />
+          ) : (
+            <div className="grid lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2">
+                <Card className="bg-card/50">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <SettingsIcon />
+                      Season Configuration
+                    </CardTitle>
+                    <div className="flex justify-between items-center">
+                        <CardDescription>
+                        Adjust team and driver ratings to influence the simulation
+                        outcome.
+                        </CardDescription>
+                        <div className="w-1/3">
+                            <Select value={selectedPreset} onValueChange={handlePresetChange}>
+                                <SelectTrigger className='text-xs h-8'>
+                                    <History size={14} className='mr-1 text-muted-foreground' />
+                                    <SelectValue placeholder="Load Preset" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {presets.map(p => (
+                                        <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Tabs defaultValue="teams">
+                      <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="teams">
+                          <UsersIcon className="mr-2" />
+                          Teams
+                        </TabsTrigger>
+                        <TabsTrigger value="drivers">
+                          <User className="mr-2" />
+                          Drivers
+                        </TabsTrigger>
+                        <TabsTrigger value="engines">
+                          <Zap className="mr-2" />
+                          Engines
+                        </TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="teams" className="mt-6">
+                        <TeamEditor
+                          teams={teams}
+                          engineSuppliers={engineSuppliers}
+                          onTeamRatingChange={handleTeamRatingChange}
+                          onTeamPrestigeChange={handleTeamPrestigeChange}
+                          onAddTeam={handleAddTeam}
+                          onDeleteTeam={handleDeleteTeam}
+                          isPrestigeEnabled={isPrestigeEnabled}
+                          isEngineSupplierEnabled={isEngineSupplierEnabled}
+                          isContractsEnabled={isContractsEnabled}
+                        />
+                      </TabsContent>
+                      <TabsContent value="drivers" className="mt-6">
+                        <DriverEditor
+                          drivers={drivers}
+                          teams={teams}
+                          onDriverRatingChange={handleDriverRatingChange}
+                          onDriverTeamChange={handleDriverTeamChange}
+          
+                          onAddDriver={handleAddDriver}
+                          onBulkAddDrivers={handleBulkAddDrivers}
+                          onDeleteDriver={handleDeleteDriver}
+                          isContractsEnabled={isContractsEnabled}
+                          isCareerModeEnabled={isCareerModeEnabled}
+                          onSetPlayer={handleSetPlayer}
+                        />
+                      </TabsContent>
+                      <TabsContent value="engines" className="mt-6">
+                        <EngineEditor
+                          engineSuppliers={engineSuppliers}
+                          teams={teams}
+                          onEngineRatingChange={handleEngineRatingChange}
+                          onAddEngine={handleAddEngine}
+                          onDeleteEngine={handleDeleteEngine}
+                        />
+                      </TabsContent>
+                    </Tabs>
+                  </CardContent>
+                </Card>
+              </div>
+              <div className="lg:col-span-1">
+                <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
+                  <CardHeader>
+                    <CardTitle>Ready to Race?</CardTitle>
+                    <CardDescription>
+                      Once you've set your ratings, start the season simulation to
+                      see who comes out on top.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Button
+                      size="lg"
+                      className="w-full text-lg"
+                      onClick={handleRunSimulation}
+                      disabled={isLoading}
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                          Simulating...
+                        </>
+                      ) : (
+                        <>
+                          <Play className="mr-2 h-5 w-5" />
+                          Simulate Season
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      className="w-full text-lg"
+                      onClick={handleMultiSeasonSimulation}
+                      disabled={isLoading || isCareerModeEnabled}
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                          Simulating...
+                        </>
+                      ) : (
+                        <>
+                          <FastForward className="mr-2 h-5 w-5" />
+                          Simulate 10 Seasons
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
-
-    
-
-    
