@@ -147,7 +147,7 @@ export function ApexSimulatorClient({
            const regulation = regulationChanges.find(
             (r) => r.value === selectedRegulation
           )!;
-          const { offSeasonActivities, playerOffers } = await advanceToNextSeason(
+          const { offSeasonActivities, playerOffers, newDrivers, newTeams, newEngineSuppliers } = await advanceToNextSeason(
             drivers,
             teams,
             engineSuppliers,
@@ -166,6 +166,23 @@ export function ApexSimulatorClient({
           setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
           setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
           setPlayerOffers(playerOffers ?? []);
+
+          // Silently update drivers and teams in the background so next recalculation is correct
+          const activeDriverIds = new Set(newDrivers.map(d => d.id));
+          const nextSeasonDrivers = drivers
+            .filter(d => activeDriverIds.has(d.id))
+            .map(oldDriver => {
+                const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
+                return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
+            });
+
+          const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
+          const newFreeAgents = newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
+          
+          setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
+          setTeams(newTeams);
+          setEngineSuppliers(newEngineSuppliers);
+
         } catch (error) {
            console.error('Failed to recalculate off-season:', error);
         } finally {
@@ -177,7 +194,7 @@ export function ApexSimulatorClient({
       return () => clearTimeout(debounce);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonResult?.driverStandings]);
+  }, [seasonResult]);
 
 
   const handleAddDriver = (name: string, age: number, rating: number) => {
