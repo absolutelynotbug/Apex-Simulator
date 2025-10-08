@@ -15,6 +15,7 @@ import type {
   EngineSupplier,
   TeamOffer,
   RatingSystem,
+  ConstructorStanding,
 } from '@/lib/types';
 import {
   simulateSeason,
@@ -61,6 +62,7 @@ import {
   Handshake,
   UserCircle,
   X,
+  Smartphone,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -336,16 +338,44 @@ export function ApexSimulatorClient({
     });
   };
   
-  const handleStandingsChange = (newStandings: DriverStanding[], reSort: boolean = false) => {
+  const handleStandingsChange = (newDriverStandings: DriverStanding[], reSort: boolean = false) => {
     if (seasonResult) {
+      let finalDriverStandings = newDriverStandings;
       if (reSort) {
-        const sortedStandings = [...newStandings]
+        finalDriverStandings = [...newDriverStandings]
           .sort((a,b) => b.points - a.points)
           .map((s, i) => ({ ...s, position: i + 1 }));
-        setSeasonResult({ ...seasonResult, driverStandings: sortedStandings });
-      } else {
-         setSeasonResult({ ...seasonResult, driverStandings: newStandings });
       }
+      
+      // Recalculate constructor standings
+      const constructorPoints: { [key: string]: number } = {};
+      teams.forEach(t => constructorPoints[t.name] = 0);
+
+      finalDriverStandings.forEach(ds => {
+        if(ds.teamName && constructorPoints[ds.teamName] !== undefined){
+          constructorPoints[ds.teamName] += ds.points;
+        }
+      });
+      
+      const newConstructorStandings: ConstructorStanding[] = Object.entries(constructorPoints)
+        .map(([teamName, points]) => {
+          const team = teams.find(t => t.name === teamName)!;
+          return {
+            teamId: team.id,
+            teamName: team.name,
+            teamColor: team.color,
+            points: points,
+            position: 0 // Will be set in sorting
+          };
+        })
+        .sort((a, b) => b.points - a.points)
+        .map((standing, index) => ({ ...standing, position: index + 1 }));
+
+      setSeasonResult({
+        ...seasonResult,
+        driverStandings: finalDriverStandings,
+        constructorStandings: newConstructorStandings
+      });
     }
   };
 
@@ -782,14 +812,14 @@ export function ApexSimulatorClient({
   return (
     <div className="w-full">
         <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-          <header className="flex justify-between items-start mb-8">
-            <div className="flex items-center gap-4">
+          <header className="flex justify-between items-start mb-6 sm:mb-8">
+            <div className="flex items-center gap-2 sm:gap-4">
                 <Logo className="h-8 w-8 sm:h-10 sm:w-10" />
                 <div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-primary">
+                <h1 className="text-xl sm:text-3xl md:text-4xl font-bold tracking-tight text-primary">
                     Apex Simulator
                 </h1>
-                <p className="text-muted-foreground text-sm sm:text-base">
+                <p className="text-muted-foreground text-xs sm:text-base">
                     Craft your own F1 reality. Adjust ratings, simulate seasons.
                 </p>
                 </div>
@@ -798,7 +828,7 @@ export function ApexSimulatorClient({
               <div className="flex flex-col items-end">
                 <div className="flex items-center gap-2 text-sm sm:text-lg font-semibold text-muted-foreground">
                     {isCareerModeEnabled && drivers.some(d => d.isPlayer) && <UserCircle size={18} className='text-blue-400'/>}
-                    <Calendar size={18} />
+                    <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
                     <span>Season: {seasonNumber}</span>
                 </div>
                 <div className='flex items-center gap-2'>
@@ -836,16 +866,16 @@ export function ApexSimulatorClient({
           {seasonResult ? (
             <ResultsView />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
                 <Card className="bg-card/50">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
+                    <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                       <SettingsIcon />
                       Season Configuration
                     </CardTitle>
                     <div className="flex justify-between items-center">
-                        <CardDescription>
+                        <CardDescription className="text-xs sm:text-sm">
                         Adjust team and driver ratings to influence the simulation
                         outcome.
                         </CardDescription>
@@ -880,7 +910,7 @@ export function ApexSimulatorClient({
                           Engines
                         </TabsTrigger>
                       </TabsList>
-                      <TabsContent value="teams" className="mt-4 md:mt-6">
+                      <TabsContent value="teams" className="mt-4">
                         <TeamEditor
                           teams={teams}
                           engineSuppliers={engineSuppliers}
@@ -893,7 +923,7 @@ export function ApexSimulatorClient({
                           isContractsEnabled={isContractsEnabled}
                         />
                       </TabsContent>
-                      <TabsContent value="drivers" className="mt-4 md:mt-6">
+                      <TabsContent value="drivers" className="mt-4">
                         <DriverEditor
                           drivers={drivers}
                           teams={teams}
@@ -908,7 +938,7 @@ export function ApexSimulatorClient({
                           onSetPlayer={handleSetPlayer}
                         />
                       </TabsContent>
-                      <TabsContent value="engines" className="mt-4 md:mt-6">
+                      <TabsContent value="engines" className="mt-4">
                         <EngineEditor
                           engineSuppliers={engineSuppliers}
                           teams={teams}
@@ -924,8 +954,8 @@ export function ApexSimulatorClient({
               <div className="lg:col-span-1 space-y-4">
                 <Card className="sticky top-8 bg-gradient-to-br from-card/50 to-transparent">
                   <CardHeader>
-                    <CardTitle>Ready to Race?</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-lg sm:text-xl">Ready to Race?</CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">
                       Once you've set your ratings, start the season simulation to
                       see who comes out on top.
                     </CardDescription>
@@ -933,7 +963,7 @@ export function ApexSimulatorClient({
                   <CardContent className="space-y-4">
                     <Button
                       size="lg"
-                      className="w-full text-lg"
+                      className="w-full text-base sm:text-lg"
                       onClick={handleRunSimulation}
                       disabled={isLoading}
                     >
@@ -952,7 +982,7 @@ export function ApexSimulatorClient({
                     <Button
                       size="lg"
                       variant="secondary"
-                      className="w-full text-lg"
+                      className="w-full text-base sm:text-lg"
                       onClick={handleMultiSeasonSimulation}
                       disabled={isLoading || isCareerModeEnabled}
                     >
@@ -977,3 +1007,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
