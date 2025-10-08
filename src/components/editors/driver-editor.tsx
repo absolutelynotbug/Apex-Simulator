@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '../ui/button';
 import { UserPlus, Users, FileUp, FileText, UserCircle, X } from 'lucide-react';
 import { Separator } from '../ui/separator';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -114,8 +114,14 @@ export function DriverEditor({
         fileInputRef.current?.click();
     };
 
-    const driversOnGrid = drivers.filter(d => d.teamId !== null);
-    const freeAgents = drivers.filter(d => d.teamId === null);
+    const driversOnGrid = useMemo(() => {
+        return drivers.filter(d => d.teamId !== null).sort((a,b) => a.teamId! - b.teamId!);
+    }, [drivers]);
+
+    const freeAgents = useMemo(() => {
+        return drivers.filter(d => d.teamId === null).sort((a,b) => b.rating - a.rating);
+    }, [drivers]);
+
 
     const DriverCard = ({ driver }: { driver: Driver }) => {
         const team = getTeamById(driver.teamId);
@@ -129,7 +135,7 @@ export function DriverEditor({
              <Card key={driver.id} className={cn("bg-card/80 border-border/60 flex flex-col group/card", driver.isPlayer && "border-blue-400 ring-2 ring-blue-400")}>
                 <CardHeader className="p-3 sm:p-4">
                 <div className='flex justify-between items-start'>
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                     {team ? (
                     <div
                         className="w-1.5 h-5 sm:w-2 sm:h-6 rounded-sm"
@@ -283,7 +289,7 @@ export function DriverEditor({
             </div>
             
             <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
-                {driversOnGrid.sort((a,b) => a.teamId! - b.teamId!).map((driver) => (
+                {driversOnGrid.map((driver) => (
                    <DriverCard key={driver.id} driver={driver} />
                 ))}
             </div>
@@ -296,7 +302,7 @@ export function DriverEditor({
                         Free Agent Pool
                     </h3>
                      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
-                        {freeAgents.sort((a,b) => b.rating - a.rating).map((driver) => (
+                        {freeAgents.map((driver) => (
                             <DriverCard key={driver.id} driver={driver} />
                         ))}
                     </div>
@@ -305,5 +311,7 @@ export function DriverEditor({
         </div>
     );
 }
+
+    
 
     
