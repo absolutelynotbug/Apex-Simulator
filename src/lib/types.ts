@@ -1,3 +1,4 @@
+
 export interface Driver {
   id: number;
   name: string;
@@ -124,5 +125,24 @@ export interface DriverCareerStats {
 }
 
 export type RatingSystem = 'random' | 'progressive';
+
+export interface SaveState {
+  teams: Team[];
+  drivers: Driver[];
+  engineSuppliers: EngineSupplier[];
+  seasonNumber: number;
+  careerStats: DriverCareerStats[];
+  settings: {
+      isPrestigeEnabled: boolean;
+      isAffiliationEnabled: boolean;
+      isEngineSupplierEnabled: boolean;
+      isContractsEnabled: boolean;
+      isSeasonEventsEnabled: boolean;
+      isCareerModeEnabled: boolean;
+      driverVolatility: number;
+      regulationChangeImpact: number;
+      ratingSystem: RatingSystem;
+  };
+}
 
     
