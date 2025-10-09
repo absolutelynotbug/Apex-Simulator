@@ -2,7 +2,7 @@
 import type { DriverStanding, Team, Driver } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Trophy, UserCircle } from 'lucide-react';
+import { Trophy, UserCircle, FileUp } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,8 @@ import { Button } from './ui/button';
 import { ChevronDown, ArrowUpDown } from 'lucide-react';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
+import { useRef } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 interface DriverStandingsTableProps {
   standings: DriverStanding[];
@@ -23,7 +25,9 @@ interface DriverStandingsTableProps {
 }
 
 export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamChange, onStandingsChange }: DriverStandingsTableProps) {
-  
+  const importStandingsRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
   const handlePositionSwap = (index1: number, index2: number) => {
     if (index1 < 0 || index1 >= standings.length || index2 < 0 || index2 >= standings.length) {
       return; // Invalid indices
@@ -47,6 +51,62 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
      );
      onStandingsChange(newStandings, field === 'points');
   }
+
+  const handleStandingsImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const text = e.target?.result as string;
+        const lines = text.split(/\r?\n/);
+        
+        let updatedCount = 0;
+        const newStandings = [...standings];
+
+        lines.forEach(line => {
+            const parts = line.split(',');
+            if (parts.length !== 5) return;
+
+            const [name, wins, podiums, dnfs, points] = parts.map(p => p.trim());
+            const driverIndex = newStandings.findIndex(s => s.driverName.toLowerCase() === name.toLowerCase());
+
+            if (driverIndex > -1) {
+                const winsVal = parseInt(wins, 10);
+                const podiumsVal = parseInt(podiums, 10);
+                const dnfsVal = parseInt(dnfs, 10);
+                const pointsVal = parseInt(points, 10);
+
+                if (!isNaN(winsVal)) newStandings[driverIndex].wins = winsVal;
+                if (!isNaN(podiumsVal)) newStandings[driverIndex].podiums = podiumsVal;
+                if (!isNaN(dnfsVal)) newStandings[driverIndex].dnfs = dnfsVal;
+                if (!isNaN(pointsVal)) newStandings[driverIndex].points = pointsVal;
+                
+                updatedCount++;
+            }
+        });
+
+        if (updatedCount > 0) {
+            onStandingsChange(newStandings, true);
+            toast({
+                title: "Standings Imported",
+                description: `Successfully updated ${updatedCount} driver(s).`
+            });
+        } else {
+             toast({
+                title: "Import Failed",
+                description: `No matching driver names found in the file.`,
+                variant: 'destructive',
+            });
+        }
+        
+        // Reset file input
+        if (importStandingsRef.current) {
+            importStandingsRef.current.value = "";
+        }
+    };
+    reader.readAsText(file);
+  };
   
   const EditableCell = ({ value, onCommit, className }: { value: number, onCommit: (newValue: string) => void, className?: string }) => {
     return (
@@ -65,10 +125,25 @@ export function DriverStandingsTable({ standings, teams, drivers, onDriverTeamCh
   return (
     <Card>
       <CardHeader>
-        <CardTitle className='flex items-center gap-2'>
-            <Trophy className="text-primary" />
-            Driver Standings
-        </CardTitle>
+        <div className="flex justify-between items-center">
+            <CardTitle className='flex items-center gap-2'>
+                <Trophy className="text-primary" />
+                Driver Standings
+            </CardTitle>
+            <div>
+                 <input
+                    type="file"
+                    ref={importStandingsRef}
+                    onChange={handleStandingsImport}
+                    accept=".csv,.txt"
+                    className="hidden"
+                 />
+                <Button onClick={() => importStandingsRef.current?.click()} variant="outline" size="sm">
+                    <FileUp className="mr-2" />
+                    Import
+                </Button>
+            </div>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>
