@@ -437,7 +437,7 @@ async function handleDriverTransfers(
   }
   
   // --- CAREER MODE OFFERS ---
-  if (isCareerModeEnabled && playerDriver) {
+  if (isCareerModeEnabled && playerDriver && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
       const playerStanding = seasonResult.driverStandings.find(s => s.driverId === playerDriver.id);
       
       if (playerStanding) {
@@ -445,7 +445,7 @@ async function handleDriverTransfers(
           let wasFired = false;
           
           // 1. Renewal Offer from current team
-          if (playerTeam && isContractsEnabled && playerDriver.seasonsRemaining === 0) {
+          if (playerTeam) {
             let renewalChance = 0.1;
             const constructorStanding = seasonResult.constructorStandings.find(cs => cs.teamId === playerTeam.id);
             if(constructorStanding){
