@@ -730,9 +730,10 @@ async function handleRatingChanges(
      newDrivers = currentDrivers.map(driver => {
         let ratingChange = 0;
         const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
+        const isYoungDriver = driver.age < 23;
 
         // Age boost/penalty
-        if (driver.age < 23) {
+        if (isYoungDriver) {
             ratingChange += 0.2;
         } else if (driver.age >= 35 && driver.age <= 39) {
             ratingChange -= 0.2;
@@ -776,7 +777,8 @@ async function handleRatingChanges(
                            ratingChange += bonus;
                         }
                     } else { // Driver finished behind
-                        if (positionDiff <= -3) {
+                        // Young drivers are immune to teammate penalty
+                        if (!isYoungDriver && positionDiff <= -3) {
                             const penalty = (Math.abs(positionDiff) - 2) * -0.2;
                             ratingChange += penalty;
                         }
