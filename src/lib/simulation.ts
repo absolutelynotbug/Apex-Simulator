@@ -731,6 +731,7 @@ async function handleRatingChanges(
         let ratingChange = 0;
         const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
         const isYoungDriver = driver.age < 23;
+        const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
 
         // Age boost/penalty
         if (isYoungDriver) {
@@ -739,6 +740,11 @@ async function handleRatingChanges(
             ratingChange -= 0.2;
         } else if (driver.age >= 40) {
             ratingChange -= 0.4;
+        }
+
+        // Mentor bonus
+        if (isYoungDriver && teammate && teammate.age >= 25 && teammate.rating >= 9.0) {
+            ratingChange += 0.2;
         }
 
         if (standing) {
@@ -762,7 +768,6 @@ async function handleRatingChanges(
             }
 
             // Teammate comparison
-            const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
             if (teammate) {
                 const teammateStanding = seasonResult.driverStandings.find(s => s.driverId === teammate.id);
                 if (teammateStanding) {
