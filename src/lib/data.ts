@@ -2,9 +2,9 @@ import type { Team, Driver, Race, RegulationChange, EngineSupplier } from './typ
 import type { Preset } from './presets';
 import { presets as allPresets } from './presets';
 
-const defaultPreset = allPresets.find(p => p.name === 'Current Season')!;
+const defaultPreset = allPresets.find(p => p.name === '2024 Season')!;
 if (!defaultPreset) {
-    throw new Error("Default preset not found. Please ensure a 'Current Season' preset exists.");
+    throw new Error("Default preset not found. Please ensure a '2024 Season' preset exists.");
 }
 
 const { teams: defaultTeams, drivers: defaultDrivers, engineSuppliers: defaultEngineSuppliers } = defaultPreset;
@@ -50,3 +50,5 @@ export const getInitialData = () => ({
   regulationChanges,
   presets: allPresets,
 });
+
+    

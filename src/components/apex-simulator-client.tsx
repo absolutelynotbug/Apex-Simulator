@@ -123,7 +123,7 @@ export function ApexSimulatorClient({
   const [selectedRegulation, setSelectedRegulation] = useState<string>(
     regulationChanges.find((r) => r.label === 'Medium')?.value ?? 'medium'
   );
-  const [selectedPreset, setSelectedPreset] = useState<string>('Current Season');
+  const [selectedPreset, setSelectedPreset] = useState<string>('2024 Season');
   const [seasonNumber, setSeasonNumber] = useState<number>(1);
   const [hasAdvanced, setHasAdvanced] = useState(false);
   const [hasPlayerDecidedContract, setHasPlayerDecidedContract] = useState(false);
@@ -566,7 +566,7 @@ export function ApexSimulatorClient({
   }
 
   const handleResetToDefault = () => {
-    const defaultPreset = presets.find(p => p.name === 'Current Season')!;
+    const defaultPreset = presets.find(p => p.name === '2024 Season')!;
     setSeasonResult(null);
     setTransferActivity([]);
     setSeasonEvents([]);
@@ -577,7 +577,7 @@ export function ApexSimulatorClient({
     setTeams(defaultPreset.teams);
     setDrivers(defaultPreset.drivers.map(d => ({ ...d, isPlayer: false })));
     setEngineSuppliers(defaultPreset.engineSuppliers);
-    setSelectedPreset('Current Season');
+    setSelectedPreset('2024 Season');
     setSeasonNumber(1);
     toast({
       title: 'Reset Complete',
@@ -1147,3 +1147,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    

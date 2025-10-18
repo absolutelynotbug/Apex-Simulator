@@ -31,7 +31,7 @@ const ENGINE_SUPPLIERS_2000: EngineSupplier[] = [
 
 export const presets: Preset[] = [
     {
-    name: 'Current Season', // Considered 2024
+    name: '2024 Season',
     teams: [
         { id: 1, name: 'Red Bull Racing', color: '#3671C6', performanceRating: 9.1, prestige: 9.5, engineSupplierId: 1, engineContractRemaining: 3 },
         { id: 2, name: 'Ferrari', color: '#F91536', performanceRating: 8.6, prestige: 9.2, engineSupplierId: 2, engineContractRemaining: 4 },
@@ -77,7 +77,7 @@ export const presets: Preset[] = [
     engineSuppliers: ENGINE_SUPPLIERS_2024,
   },
   {
-    name: '2025 Season (Speculative)',
+    name: '2025 Season',
     teams: [
         { id: 501, name: 'McLaren', color: '#F58020', performanceRating: 9.8, prestige: 9.8, engineSupplierId: 3, engineContractRemaining: 3 },
         { id: 502, name: 'Mercedes', color: '#6CD3BF', performanceRating: 9.0, prestige: 9.0, engineSupplierId: 3, engineContractRemaining: 4 },
@@ -362,5 +362,7 @@ export const presets: Preset[] = [
     engineSuppliers: ENGINE_SUPPLIERS_2000,
   },
 ];
+
+    
 
     
