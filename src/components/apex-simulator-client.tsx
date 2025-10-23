@@ -222,18 +222,20 @@ export function ApexSimulatorClient({
   };
   
   const handleBulkAddDrivers = (newDrivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => {
-    let maxId = Math.max(0, ...drivers.map(d => d.id));
-    const driversToAdd: Driver[] = newDrivers.map(d => ({
-        ...d,
-        id: ++maxId,
-        teamId: null,
-        contractDuration: 1,
-        seasonsRemaining: 1,
-    }));
-    setDrivers(prev => [...prev, ...driversToAdd]);
+    setDrivers(prev => {
+        let maxId = Math.max(0, ...prev.map(d => d.id));
+        const driversToAdd: Driver[] = newDrivers.map(d => ({
+            ...d,
+            id: ++maxId,
+            teamId: null,
+            contractDuration: 1,
+            seasonsRemaining: 1,
+        }));
+        return [...prev, ...driversToAdd];
+    });
     toast({
       title: "Drivers Imported",
-      description: `${driversToAdd.length} new drivers have been added to the free agent pool.`,
+      description: `${newDrivers.length} new drivers have been added to the free agent pool.`,
     })
   }
 
@@ -1155,3 +1157,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
