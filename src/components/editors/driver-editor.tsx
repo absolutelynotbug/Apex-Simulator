@@ -249,6 +249,9 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                     accept=".txt"
                     className="hidden"
                  />
+                 <Button onClick={() => fileInputRef.current?.click()} variant="outline">
+                    <FileUp className="mr-2" /> Import Drivers
+                </Button>
                 <Dialog open={isAddDriverOpen} onOpenChange={setIsAddDriverOpen}>
                     <DialogTrigger asChild>
                         <Button>
@@ -316,3 +319,5 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
 });
 
 DriverEditor.displayName = 'DriverEditor';
+
+    

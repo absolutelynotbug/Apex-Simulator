@@ -1012,10 +1012,6 @@ export function ApexSimulatorClient({
                       outcome.
                       </CardDescription>
                       <div className="flex items-center gap-2">
-                           <Button onClick={() => driverEditorRef.current?.triggerImport()} variant="outline" className='text-xs h-8'>
-                              <FileUp size={14} className='mr-1 text-muted-foreground' />
-                              Import Drivers
-                          </Button>
                           <input
                               type="file"
                               ref={importFileInputRef}
