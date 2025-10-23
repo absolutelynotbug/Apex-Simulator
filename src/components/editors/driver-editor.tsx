@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '../ui/button';
 import { UserPlus, Users, FileUp, FileText, UserCircle, X } from 'lucide-react';
 import { Separator } from '../ui/separator';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -48,7 +48,11 @@ interface DriverEditorProps {
   onSetPlayer: (driverId: number) => void;
 }
 
-export function DriverEditor({ 
+export interface DriverEditorHandles {
+  triggerImport: () => void;
+}
+
+export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>(({ 
     drivers, 
     teams, 
     onDriverRatingChange, 
@@ -59,12 +63,18 @@ export function DriverEditor({
     isContractsEnabled,
     isCareerModeEnabled,
     onSetPlayer,
-}: DriverEditorProps) {
+}, ref) => {
     const [newDriverName, setNewDriverName] = useState('');
     const [newDriverAge, setNewDriverAge] = useState(20);
     const [newDriverRating, setNewDriverRating] = useState(5);
     const [isAddDriverOpen, setIsAddDriverOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useImperativeHandle(ref, () => ({
+        triggerImport() {
+            fileInputRef.current?.click();
+        }
+    }));
 
     const getTeamById = (teamId: number | null) => teamId ? teams.find(t => t.id === teamId) : null;
     
@@ -108,10 +118,6 @@ export function DriverEditor({
             }
         };
         reader.readAsText(file);
-    };
-
-    const triggerFileInput = () => {
-        fileInputRef.current?.click();
     };
 
     const driversOnGrid = useMemo(() => {
@@ -243,9 +249,6 @@ export function DriverEditor({
                     accept=".txt"
                     className="hidden"
                  />
-                 <Button onClick={triggerFileInput} variant="outline">
-                    <FileUp className="mr-2" /> Import Drivers
-                 </Button>
                 <Dialog open={isAddDriverOpen} onOpenChange={setIsAddDriverOpen}>
                     <DialogTrigger asChild>
                         <Button>
@@ -310,8 +313,6 @@ export function DriverEditor({
             )}
         </div>
     );
-}
+});
 
-    
-
-    
+DriverEditor.displayName = 'DriverEditor';

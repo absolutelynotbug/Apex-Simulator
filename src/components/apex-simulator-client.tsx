@@ -66,6 +66,7 @@ import {
   Upload,
   Download,
   Smartphone,
+  FileUp,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -81,6 +82,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
+import { DriverEditorHandles } from './editors/driver-editor';
 
 interface ApexSimulatorClientProps {
   initialTeams: Team[];
@@ -141,6 +143,7 @@ export function ApexSimulatorClient({
   
   const { toast } = useToast();
   const importFileInputRef = useRef<HTMLInputElement>(null);
+  const driverEditorRef = useRef<DriverEditorHandles>(null);
   
   // Effect to recalculate off-season when standings change after advancing
   useEffect(() => {
@@ -1007,6 +1010,10 @@ export function ApexSimulatorClient({
                       outcome.
                       </CardDescription>
                       <div className="flex items-center gap-2">
+                           <Button onClick={() => driverEditorRef.current?.triggerImport()} variant="outline" className='text-xs h-8'>
+                              <FileUp size={14} className='mr-1 text-muted-foreground' />
+                              Import Drivers
+                          </Button>
                           <input
                               type="file"
                               ref={importFileInputRef}
@@ -1065,6 +1072,7 @@ export function ApexSimulatorClient({
                     </TabsContent>
                     <TabsContent value="drivers" className="mt-4">
                       <DriverEditor
+                        ref={driverEditorRef}
                         drivers={drivers}
                         teams={teams}
                         onDriverRatingChange={handleDriverRatingChange}
@@ -1147,5 +1155,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
