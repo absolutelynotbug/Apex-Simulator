@@ -112,10 +112,6 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
             if (newDrivers.length > 0) {
                 onBulkAddDrivers(newDrivers);
             }
-            // Reset file input
-            if (fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
         };
         reader.readAsText(file);
     };
@@ -319,5 +315,3 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
 });
 
 DriverEditor.displayName = 'DriverEditor';
-
-    
