@@ -193,7 +193,7 @@ export function ApexSimulatorClient({
       return () => clearTimeout(debounce);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonResult]);
+  }, [drivers, teams, engineSuppliers]);
 
 
   const handleAddDriver = (name: string, age: number, rating: number) => {
@@ -666,62 +666,6 @@ export function ApexSimulatorClient({
     toast({ title: "Career Saved!", description: "Your career progress has been downloaded." });
   };
   
-  const runOffSeasonFromLoad = async (loadedDrivers: Driver[], loadedTeams: Team[], loadedEngineSuppliers: EngineSupplier[]) => {
-      // Create a dummy season result to trigger the off-season logic
-      const dummySeasonResult: SeasonResult = {
-        driverStandings: loadedDrivers.map((d, i) => ({
-          driverId: d.id, driverName: d.name, teamName: loadedTeams.find(t => t.id === d.teamId)?.name ?? 'N/A', teamColor: loadedTeams.find(t => t.id === d.teamId)?.color ?? '#ffffff',
-          points: 0, wins: 0, podiums: 0, dnfs: 0, position: i + 1,
-        })),
-        constructorStandings: loadedTeams.map((t, i) => ({
-          teamId: t.id, teamName: t.name, teamColor: t.color, points: 0, position: i + 1,
-        })),
-        raceResults: [],
-      };
-      
-      try {
-        setIsProcessing(true);
-        const regulation = regulationChanges.find((r) => r.value === selectedRegulation)!;
-        const result = await advanceToNextSeason(
-          loadedDrivers,
-          loadedTeams,
-          loadedEngineSuppliers,
-          regulation,
-          dummySeasonResult, // Use the dummy result
-          isPrestigeEnabled,
-          isAffiliationEnabled,
-          isContractsEnabled,
-          isSeasonEventsEnabled,
-          isCareerModeEnabled,
-          driverVolatility,
-          regulationChangeImpact,
-          ratingSystem,
-          isAffiliateDriverSystemEnabled,
-        );
-        
-        // Directly update the state with the results of the off-season calculation
-        setDrivers(result.newDrivers);
-        setTeams(result.newTeams);
-        setEngineSuppliers(result.newEngineSuppliers);
-        setTransferActivity(result.offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
-        setSeasonEvents(result.offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
-        setPlayerOffers(result.playerOffers ?? []);
-
-        // Crucially, set hasAdvanced to true so the UI switches to the results/activity view
-        setHasAdvanced(true);
-        // And ensure the season result is cleared so we don't show old/dummy standings
-        setSeasonResult(null);
-
-      } catch (e) {
-          console.error("Error running off-season from load", e);
-          toast({ title: "Load Error", description: "Could not process the off-season from the loaded save.", variant: "destructive" });
-          // If it fails, just go to the config screen
-          handleProceedToConfig();
-      } finally {
-        setIsProcessing(false);
-      }
-  };
-
   const handleImportSave = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -753,16 +697,23 @@ export function ApexSimulatorClient({
             setRegulationChangeImpact(settings.regulationChangeImpact);
             setRatingSystem(settings.ratingSystem);
             setIsAffiliateDriverSystemEnabled(settings.isAffiliateDriverSystemEnabled ?? true);
+
+            // Restore game state
+            setTeams(loadedState.teams);
+            setDrivers(migratedDrivers);
+            setEngineSuppliers(loadedState.engineSuppliers || initialEngineSuppliers);
             setSeasonNumber(loadedState.seasonNumber || 1);
             setCareerStats(loadedState.careerStats || []);
-            
-            const loadedTeams = loadedState.teams;
-            const loadedEngineSuppliers = loadedState.engineSuppliers || initialEngineSuppliers;
 
-            // Immediately run off-season logic with the loaded data
-            runOffSeasonFromLoad(migratedDrivers, loadedTeams, loadedEngineSuppliers);
+            // Reset transient UI state
+            setSeasonResult(null);
+            setTransferActivity([]);
+            setSeasonEvents([]);
+            setHasAdvanced(false);
+            setPlayerOffers([]);
+            setHasPlayerDecidedContract(false);
 
-            toast({ title: "Career Loaded", description: `Resumed career in Season ${loadedState.seasonNumber}. Review off-season changes.` });
+            toast({ title: "Career Loaded", description: `Resumed career in Season ${loadedState.seasonNumber}.` });
 
         } catch (error) {
             console.error("Failed to load save file:", error);
@@ -782,8 +733,7 @@ export function ApexSimulatorClient({
   const showActivityAndEvents = !isCareerModeEnabled || (playerOffers.length === 0 || hasPlayerDecidedContract);
   
   const ResultsView = () => {
-    // Show this view if we have advanced, even if seasonResult is null (e.g. after loading a save)
-    if (!hasAdvanced) return null;
+    if (!seasonResult && !hasAdvanced) return null;
 
     const TABS = ['drivers', 'constructors', 'recaps'];
     if (careerStats.length > 0) {
@@ -842,59 +792,43 @@ export function ApexSimulatorClient({
                 <CardTitle className="flex items-center gap-2">
                   <Wrench /> Next Season Setup
                 </CardTitle>
-                {!seasonResult && (
-                    <CardDescription>
-                      Review the off-season changes, then continue to the next season.
-                    </CardDescription>
-                )}
-                {seasonResult && (
-                    <CardDescription>
-                      Choose regulation changes, then advance or reset.
-                    </CardDescription>
-                )}
+                <CardDescription>
+                  Choose regulation changes, review off-season activity, then
+                  advance or reset.
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {seasonResult && (
-                    <Select
-                        value={selectedRegulation}
-                        onValueChange={setSelectedRegulation}
-                        disabled={!seasonResult}
-                    >
-                        <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Regulation Change" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {regulationChanges.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                                {r.label} Regulations
-                            </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
+                <Select
+                  value={selectedRegulation}
+                  onValueChange={setSelectedRegulation}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Regulation Change" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {regulationChanges.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>
+                        {r.label} Regulations
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <div className={cn("flex w-full", hasAdvanced ? "flex-col gap-2" : "gap-2")}>
-                {seasonResult ? (
-                     <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
-                        {isProcessing ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                        <Repeat className="mr-2 h-4 w-4" />
-                        )}
-                        Advance to Season {seasonNumber + 1}
-                    </Button>
-                ) : (
-                    <Button onClick={handleProceedToConfig} className="w-full">
-                        Continue to Season {seasonNumber}
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                )}
+                  <Button onClick={handleNextSeason} disabled={isProcessing} className="w-full">
+                    {isProcessing ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Repeat className="mr-2 h-4 w-4" />
+                    )}
+                    Advance to Season {seasonNumber + 1}
+                  </Button>
                   <Button
-                    onClick={handleResetToDefault}
+                    onClick={handleProceedToConfig}
                     variant="outline"
                     className="w-full"
                   >
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Reset
+                    <ArrowRight className="mr-2 h-4 w-4" />
+                    Continue to Next Season
                   </Button>
                 </div>
               </CardContent>
@@ -1051,7 +985,7 @@ export function ApexSimulatorClient({
           </div>
         </header>
 
-        {hasAdvanced ? (
+        {seasonResult || hasAdvanced ? (
           <ResultsView />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1146,7 +1080,6 @@ export function ApexSimulatorClient({
                         engineSuppliers={engineSuppliers}
                         teams={teams}
                         onEngineRatingChange={handleEngineRatingChange}
-                        onAddEngine={handleAddEngine}
                         onDeleteEngine={handleDeleteEngine}
                       />
                     </TabsContent>
@@ -1210,3 +1143,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
