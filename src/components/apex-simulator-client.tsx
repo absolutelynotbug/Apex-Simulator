@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -719,6 +718,9 @@ export function ApexSimulatorClient({
             setDriverVolatility(settings.driverVolatility);
             setRegulationChangeImpact(settings.regulationChangeImpact);
             setRatingSystem(settings.ratingSystem);
+            // Default to true if the setting is missing from an old save file
+            setIsAffiliateDriverSystemEnabled(settings.isAffiliateDriverSystemEnabled ?? true);
+
 
             // Reset transient state
             setSeasonResult(null);
@@ -1169,3 +1171,5 @@ export function ApexSimulatorClient({
     </div>
   );
 }
+
+    
