@@ -206,6 +206,7 @@ export function ApexSimulatorClient({
       teamId: null,
       contractDuration: 1,
       seasonsRemaining: 1,
+      affiliation: null,
     };
     setDrivers(prev => [...prev, newDriver]);
     toast({
@@ -223,6 +224,7 @@ export function ApexSimulatorClient({
             teamId: null,
             contractDuration: 1,
             seasonsRemaining: 1,
+            affiliation: null,
         }));
         return [...prev, ...driversToAdd];
     });
@@ -499,8 +501,7 @@ export function ApexSimulatorClient({
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
-      // The off-season logic now runs inside the useEffect hook based on hasAdvanced flag.
-      // This function just triggers that process by updating the state.
+      // This function now returns the complete state for the next season.
       const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities, playerOffers } = await advanceToNextSeason(
         drivers,
         teams,
@@ -518,7 +519,7 @@ export function ApexSimulatorClient({
         isAffiliateDriverSystemEnabled,
       );
 
-      // Now directly set the final state from the off-season result
+      // Directly set the final state from the off-season result
       setDrivers(newDrivers);
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
@@ -683,10 +684,16 @@ export function ApexSimulatorClient({
             if (!loadedState.drivers || !loadedState.teams || !loadedState.settings) {
                 throw new Error("Invalid save file format.");
             }
+            
+            // Data migration: ensure affiliation property exists on all drivers
+            const migratedDrivers = loadedState.drivers.map(driver => ({
+                ...driver,
+                affiliation: driver.affiliation !== undefined ? driver.affiliation : null,
+            }));
 
             // Restore state
             setTeams(loadedState.teams);
-            setDrivers(loadedState.drivers);
+            setDrivers(migratedDrivers);
             setEngineSuppliers(loadedState.engineSuppliers || initialEngineSuppliers);
             setSeasonNumber(loadedState.seasonNumber || 1);
             setCareerStats(loadedState.careerStats || []);
@@ -1155,5 +1162,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
