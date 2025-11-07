@@ -84,6 +84,17 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
         }
     }));
 
+    const affiliationCounts = useMemo(() => {
+        const counts: { [key in Exclude<DriverAffiliation, null>]?: number } = {};
+        AFFILIATIONS.forEach(aff => counts[aff] = 0);
+        drivers.forEach(d => {
+            if (d.affiliation && counts[d.affiliation] !== undefined) {
+                counts[d.affiliation]!++;
+            }
+        });
+        return counts;
+    }, [drivers]);
+
     const getTeamById = (teamId: number | null) => teamId ? teams.find(t => t.id === teamId) : null;
     
     const handleAddDriver = () => {
@@ -122,7 +133,6 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
             }
         };
         reader.readAsText(file);
-        
     };
 
     const driversOnGrid = useMemo(() => {
@@ -230,13 +240,18 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                                         <span>No Affiliation</span>
                                     </div>
                                 </SelectItem>
-                                {AFFILIATIONS.map(aff => (
-                                    <SelectItem key={aff} value={aff}>
-                                        <div className="flex items-center gap-2">
-                                            <span>{aff} Program</span>
-                                        </div>
-                                    </SelectItem>
-                                ))}
+                                {AFFILIATIONS.map(aff => {
+                                    const isFull = (affiliationCounts[aff] ?? 0) >= 2;
+                                    const isAffiliatedToThis = driver.affiliation === aff;
+                                    return (
+                                        <SelectItem key={aff} value={aff} disabled={isFull && !isAffiliatedToThis}>
+                                            <div className="flex items-center justify-between w-full">
+                                                <span>{aff} Program</span>
+                                                {(isFull && !isAffiliatedToThis) && <Badge variant="secondary" className="ml-2">Full</Badge>}
+                                            </div>
+                                        </SelectItem>
+                                    )
+                                })}
                             </SelectContent>
                         </Select>
                     )}
@@ -275,14 +290,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
     return (
         <div className="space-y-6">
              <div className="flex justify-end gap-2">
-                 <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileImport}
-                    accept=".txt,.csv"
-                    className="hidden"
-                 />
-                 <Button onClick={() => fileInputRef.current?.click()} variant="outline">
+                <Button onClick={() => fileInputRef.current?.click()} variant="outline">
                     <FileUp className="mr-2" /> Import Drivers
                 </Button>
                 <Dialog open={isAddDriverOpen} onOpenChange={setIsAddDriverOpen}>
@@ -299,6 +307,13 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                         </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
+                             <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileImport}
+                                accept=".txt,.csv"
+                                className="hidden"
+                             />
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="name" className="text-right">Name</Label>
                                 <Input id="name" value={newDriverName} onChange={(e) => setNewDriverName(e.target.value)} className="col-span-3"/>

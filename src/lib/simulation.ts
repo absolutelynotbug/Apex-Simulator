@@ -1,6 +1,5 @@
 
 
-
 'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
@@ -638,7 +637,7 @@ async function handleDriverTransfers(
                     newHireIndexInFa = freeAgents.findIndex(d => d.id === affiliateDriver.id);
                 }
             }
-
+            
             // If no affiliate found or system disabled, find a suitable free agent based on prestige
             if (!newHire) {
                 for(let j = 0; j < freeAgents.length; j++){
@@ -1137,5 +1136,3 @@ export async function runOffSeason(
     playerOffers,
   };
 }
-
-    
