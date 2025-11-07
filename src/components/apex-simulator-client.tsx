@@ -67,6 +67,7 @@ import {
   Download,
   Smartphone,
   FileUp,
+  Link,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -177,18 +178,8 @@ export function ApexSimulatorClient({
           setPlayerOffers(playerOffers ?? []);
 
           // Silently update drivers and teams in the background so next recalculation is correct
-          const activeDriverIds = new Set(newDrivers.map(d => d.id));
-          const nextSeasonDrivers = drivers
-            .filter(d => activeDriverIds.has(d.id))
-            .map(oldDriver => {
-                const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
-                return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
-            });
-
-          const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
-          const newFreeAgents = newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
-          
-          setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
+          // This is now the source of truth for the next step.
+          setDrivers(newDrivers);
           setTeams(newTeams);
           setEngineSuppliers(newEngineSuppliers);
 
@@ -508,6 +499,8 @@ export function ApexSimulatorClient({
       const regulation = regulationChanges.find(
         (r) => r.value === selectedRegulation
       )!;
+      // The off-season logic now runs inside the useEffect hook based on hasAdvanced flag.
+      // This function just triggers that process by updating the state.
       const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities, playerOffers } = await advanceToNextSeason(
         drivers,
         teams,
@@ -524,10 +517,12 @@ export function ApexSimulatorClient({
         ratingSystem,
         isAffiliateDriverSystemEnabled,
       );
-      
+
+      // Now directly set the final state from the off-season result
       setDrivers(newDrivers);
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
+      
       setSeasonNumber(prev => prev + 1);
       setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
       setSeasonEvents(offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
@@ -1161,3 +1156,4 @@ export function ApexSimulatorClient({
   );
 }
 
+    

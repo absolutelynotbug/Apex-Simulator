@@ -9,7 +9,7 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '../ui/button';
-import { UserPlus, Users, FileUp, FileText, UserCircle, X, Link2 } from 'lucide-react';
+import { UserPlus, Users, FileUp, FileText, UserCircle, X, Link as LinkIcon } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useState, useEffect, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import {
@@ -236,7 +236,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                             <SelectContent>
                                  <SelectItem value="none">
                                     <div className="flex items-center gap-2">
-                                        <Link2 size={12} />
+                                        <LinkIcon size={12} />
                                         <span>No Affiliation</span>
                                     </div>
                                 </SelectItem>
@@ -368,3 +368,5 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
 });
 
 DriverEditor.displayName = 'DriverEditor';
+
+    
