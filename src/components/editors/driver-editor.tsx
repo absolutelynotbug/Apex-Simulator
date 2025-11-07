@@ -290,6 +290,13 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
     return (
         <div className="space-y-6">
              <div className="flex justify-end gap-2">
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileImport}
+                    accept=".txt,.csv"
+                    className="hidden"
+                />
                 <Button onClick={() => fileInputRef.current?.click()} variant="outline">
                     <FileUp className="mr-2" /> Import Drivers
                 </Button>
@@ -307,13 +314,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                         </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
-                             <input
-                                type="file"
-                                ref={fileInputRef}
-                                onChange={handleFileImport}
-                                accept=".txt,.csv"
-                                className="hidden"
-                             />
+                             
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="name" className="text-right">Name</Label>
                                 <Input id="name" value={newDriverName} onChange={(e) => setNewDriverName(e.target.value)} className="col-span-3"/>

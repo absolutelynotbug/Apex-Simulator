@@ -669,6 +669,7 @@ export function ApexSimulatorClient({
             driverVolatility,
             regulationChangeImpact,
             ratingSystem,
+            isAffiliateDriverSystemEnabled,
         },
     };
     const jsonString = JSON.stringify(saveState, null, 2);
@@ -1036,10 +1037,6 @@ export function ApexSimulatorClient({
                            <Button onClick={() => importFileInputRef.current?.click()} variant="outline" className='text-xs h-8'>
                               <Upload size={14} className='mr-1 text-muted-foreground' />
                               Import Save
-                          </Button>
-                          <Button onClick={() => driverEditorRef.current?.triggerImport()} variant="outline" className='text-xs h-8'>
-                              <FileUp size={14} className='mr-1 text-muted-foreground' />
-                              Import Drivers
                           </Button>
                           <div className="w-48">
                             <Select value={selectedPreset} onValueChange={handlePresetChange}>
