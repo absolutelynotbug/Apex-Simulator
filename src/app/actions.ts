@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import {
@@ -44,6 +45,7 @@ export async function advanceToNextSeason(
   driverVolatility: number,
   regulationChangeImpact: number,
   ratingSystem: RatingSystem,
+  isAffiliateDriverSystemEnabled: boolean,
 ): Promise<OffSeasonResult> {
   const result = await runOffSeason(
     seasonResult,
@@ -59,6 +61,7 @@ export async function advanceToNextSeason(
     driverVolatility,
     regulationChangeImpact,
     ratingSystem,
+    isAffiliateDriverSystemEnabled,
   );
   return result;
 }
@@ -131,7 +134,8 @@ export async function simulateMultipleSeasons(
       false, // Career mode is disabled for multi-season sim
       1.0, // Default volatility for multi-season
       1.0, // Default impact for multi-season
-      'random' // Always use random for multi-season for now
+      'random', // Always use random for multi-season for now
+      false // Affiliate driver system disabled for multi-season
     );
     
     // 4. Update state for the next season

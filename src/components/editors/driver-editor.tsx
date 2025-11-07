@@ -1,14 +1,15 @@
 
+
 'use client';
 
-import type { Driver, Team } from '@/lib/types';
+import type { Driver, DriverAffiliation, Team } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '../ui/button';
-import { UserPlus, Users, FileUp, FileText, UserCircle, X } from 'lucide-react';
+import { UserPlus, Users, FileUp, FileText, UserCircle, X, Link2 } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useState, useEffect, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import {
@@ -40,29 +41,36 @@ interface DriverEditorProps {
   teams: Team[];
   onDriverRatingChange: (driverId: number, newRating: number) => void;
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
+  onDriverAffiliationChange: (driverId: number, affiliation: DriverAffiliation) => void;
   onAddDriver: (name: string, age: number, rating: number) => void;
   onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => void;
   onDeleteDriver: (driverId: number) => void;
   isContractsEnabled: boolean;
   isCareerModeEnabled: boolean;
   onSetPlayer: (driverId: number) => void;
+  isAffiliateDriverSystemEnabled: boolean;
 }
 
 export interface DriverEditorHandles {
   triggerImport: () => void;
 }
 
+const AFFILIATIONS: Exclude<DriverAffiliation, null>[] = ['Ferrari', 'Mercedes', 'Red Bull', 'McLaren', 'Alpine'];
+
+
 export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>(({ 
     drivers, 
     teams, 
     onDriverRatingChange, 
     onDriverTeamChange, 
+    onDriverAffiliationChange,
     onAddDriver, 
     onBulkAddDrivers,
     onDeleteDriver,
     isContractsEnabled,
     isCareerModeEnabled,
     onSetPlayer,
+    isAffiliateDriverSystemEnabled
 }, ref) => {
     const [newDriverName, setNewDriverName] = useState('');
     const [newDriverAge, setNewDriverAge] = useState(20);
@@ -114,6 +122,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
             }
         };
         reader.readAsText(file);
+        
     };
 
     const driversOnGrid = useMemo(() => {
@@ -176,7 +185,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                         </AlertDialog>
                     </div>
                 </div>
-                <CardDescription>
+                <CardDescription className='space-y-1.5'>
                     <Select 
                         value={team?.id.toString() ?? 'free-agent'} 
                         onValueChange={(value) => {
@@ -203,11 +212,39 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                             ))}
                         </SelectContent>
                     </Select>
+
+                    {!team && isAffiliateDriverSystemEnabled && (
+                        <Select
+                            value={driver.affiliation ?? 'none'}
+                            onValueChange={(value) => {
+                                onDriverAffiliationChange(driver.id, value === 'none' ? null : value as DriverAffiliation);
+                            }}
+                        >
+                            <SelectTrigger className="w-full h-7 text-xs">
+                                <SelectValue placeholder="Select affiliation" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                 <SelectItem value="none">
+                                    <div className="flex items-center gap-2">
+                                        <Link2 size={12} />
+                                        <span>No Affiliation</span>
+                                    </div>
+                                </SelectItem>
+                                {AFFILIATIONS.map(aff => (
+                                    <SelectItem key={aff} value={aff}>
+                                        <div className="flex items-center gap-2">
+                                            <span>{aff} Program</span>
+                                        </div>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
                 </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex flex-col justify-end p-3 sm:p-4 pt-0">
                 <div className="space-y-3">
-                    <div className="flex justify-between items-center text-[10px] sm:text-xs text-muted-foreground">
+                    <div className="flex justify-between items-center text-[10px] sm:text-xs text-muted-foreground mt-2">
                         <span>Age: {driver.age}</span>
                         {isContractsEnabled && driver.teamId && (
                            <span className='flex items-center gap-1'>
@@ -242,7 +279,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                     type="file"
                     ref={fileInputRef}
                     onChange={handleFileImport}
-                    accept=".txt"
+                    accept=".txt,.csv"
                     className="hidden"
                  />
                  <Button onClick={() => fileInputRef.current?.click()} variant="outline">

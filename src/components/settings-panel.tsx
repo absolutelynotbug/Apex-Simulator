@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -10,7 +11,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from './ui/button';
-import { Settings, Trophy, Link2, Zap, FileText, Sparkles, UserCircle, SlidersHorizontal, BarChartHorizontal, BrainCircuit } from 'lucide-react';
+import { Settings, Trophy, Link as LinkIcon, Zap, FileText, Sparkles, UserCircle, SlidersHorizontal, BarChartHorizontal, BrainCircuit, Link2 } from 'lucide-react';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { Slider } from './ui/slider';
@@ -33,6 +34,8 @@ interface SettingsPanelProps {
     onSeasonEventsEnabledChange: (enabled: boolean) => void;
     isCareerModeEnabled: boolean;
     onCareerModeEnabledChange: (enabled: boolean) => void;
+    isAffiliateDriverSystemEnabled: boolean;
+    onAffiliateDriverSystemEnabledChange: (enabled: boolean) => void;
     driverVolatility: number;
     onDriverVolatilityChange: (value: number) => void;
     regulationChangeImpact: number;
@@ -56,6 +59,8 @@ export function SettingsPanel({
   onSeasonEventsEnabledChange,
   isCareerModeEnabled,
   onCareerModeEnabledChange,
+  isAffiliateDriverSystemEnabled,
+  onAffiliateDriverSystemEnabledChange,
   driverVolatility,
   onDriverVolatilityChange,
   regulationChangeImpact,
@@ -153,8 +158,8 @@ export function SettingsPanel({
            <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
             <div className='space-y-0.5'>
                 <Label htmlFor="affiliation-system" className='flex items-center gap-2'>
-                    <Link2 size={16} className='text-cyan-400' />
-                    Affiliation System
+                    <LinkIcon size={16} className='text-cyan-400' />
+                    Team Affiliations
                 </Label>
                  <p className="text-xs text-muted-foreground">
                     Enable promotions between senior & junior teams.
@@ -180,6 +185,22 @@ export function SettingsPanel({
               id="engine-system"
               checked={isEngineSupplierEnabled}
               onCheckedChange={onEngineSupplierEnabledChange}
+            />
+          </div>
+          <div className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+            <div className='space-y-0.5'>
+                <Label htmlFor="affiliate-driver-system" className='flex items-center gap-2'>
+                    <Link2 size={16} className='text-purple-400' />
+                    Affiliate Drivers
+                </Label>
+                 <p className="text-xs text-muted-foreground">
+                    Allow free agents to be affiliated with a team program.
+                </p>
+            </div>
+            <Switch
+              id="affiliate-driver-system"
+              checked={isAffiliateDriverSystemEnabled}
+              onCheckedChange={onAffiliateDriverSystemEnabledChange}
             />
           </div>
             <Separator className="my-2"/>

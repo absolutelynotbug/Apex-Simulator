@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -137,6 +138,7 @@ export function ApexSimulatorClient({
   const [isContractsEnabled, setIsContractsEnabled] = useState(true);
   const [isSeasonEventsEnabled, setIsSeasonEventsEnabled] = useState(true);
   const [isCareerModeEnabled, setIsCareerModeEnabled] = useState(false);
+  const [isAffiliateDriverSystemEnabled, setIsAffiliateDriverSystemEnabled] = useState(true);
   const [driverVolatility, setDriverVolatility] = useState(1.0);
   const [regulationChangeImpact, setRegulationChangeImpact] = useState(1.0);
   const [ratingSystem, setRatingSystem] = useState<RatingSystem>('random');
@@ -168,6 +170,7 @@ export function ApexSimulatorClient({
             driverVolatility,
             regulationChangeImpact,
             ratingSystem,
+            isAffiliateDriverSystemEnabled,
           );
           // Only update activities, not the driver/team data itself until user confirms
           setTransferActivity(offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
@@ -322,10 +325,10 @@ export function ApexSimulatorClient({
       prev.map((d) => (d.id === driverId ? { ...d, rating: newRating } : d))
     );
   };
-
-  const handleEngineRatingChange = (supplierId: number, newRating: number) => {
-    setEngineSuppliers((prev) =>
-      prev.map((e) => (e.id === supplierId ? { ...e, rating: newRating } : e))
+  
+  const handleEngineRatingChange = (engineId: number, newRating: number) => {
+    setEngineSuppliers(prev => 
+      prev.map(e => e.id === engineId ? { ...e, rating: newRating } : e)
     );
   };
 
@@ -520,6 +523,7 @@ export function ApexSimulatorClient({
         driverVolatility,
         regulationChangeImpact,
         ratingSystem,
+        isAffiliateDriverSystemEnabled,
       );
       
       const activeDriverIds = new Set(newDrivers.map(d => d.id));
@@ -618,6 +622,14 @@ export function ApexSimulatorClient({
           isPlayer: d.id === driverId ? !d.isPlayer : false // Toggle for selected, disable for others
       })));
   };
+
+  const handleDriverAffiliationChange = (driverId: number, affiliation: string | null) => {
+      setDrivers(prev => prev.map(d => 
+          d.id === driverId 
+          ? { ...d, affiliation: affiliation as Driver['affiliation'] } 
+          : d
+      ));
+  }
 
   const handleAcceptOffer = (teamId: number, contractLength: number) => {
     const playerDriver = drivers.find(d => d.isPlayer);
@@ -983,6 +995,8 @@ export function ApexSimulatorClient({
               onSeasonEventsEnabledChange={setIsSeasonEventsEnabled}
               isCareerModeEnabled={isCareerModeEnabled}
               onCareerModeEnabledChange={setIsCareerModeEnabled}
+              isAffiliateDriverSystemEnabled={isAffiliateDriverSystemEnabled}
+              onAffiliateDriverSystemEnabledChange={setIsAffiliateDriverSystemEnabled}
               driverVolatility={driverVolatility}
               onDriverVolatilityChange={setDriverVolatility}
               regulationChangeImpact={regulationChangeImpact}
@@ -1022,6 +1036,10 @@ export function ApexSimulatorClient({
                            <Button onClick={() => importFileInputRef.current?.click()} variant="outline" className='text-xs h-8'>
                               <Upload size={14} className='mr-1 text-muted-foreground' />
                               Import Save
+                          </Button>
+                          <Button onClick={() => driverEditorRef.current?.triggerImport()} variant="outline" className='text-xs h-8'>
+                              <FileUp size={14} className='mr-1 text-muted-foreground' />
+                              Import Drivers
                           </Button>
                           <div className="w-48">
                             <Select value={selectedPreset} onValueChange={handlePresetChange}>
@@ -1075,13 +1093,14 @@ export function ApexSimulatorClient({
                         teams={teams}
                         onDriverRatingChange={handleDriverRatingChange}
                         onDriverTeamChange={handleDriverTeamChange}
-        
+                        onDriverAffiliationChange={handleDriverAffiliationChange}
                         onAddDriver={handleAddDriver}
                         onBulkAddDrivers={handleBulkAddDrivers}
                         onDeleteDriver={handleDeleteDriver}
                         isContractsEnabled={isContractsEnabled}
                         isCareerModeEnabled={isCareerModeEnabled}
                         onSetPlayer={handleSetPlayer}
+                        isAffiliateDriverSystemEnabled={isAffiliateDriverSystemEnabled}
                       />
                     </TabsContent>
                     <TabsContent value="engines" className="mt-4">
@@ -1153,5 +1172,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    

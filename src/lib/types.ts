@@ -1,4 +1,7 @@
 
+
+export type DriverAffiliation = 'Ferrari' | 'Mercedes' | 'Red Bull' | 'McLaren' | 'Alpine' | null;
+
 export interface Driver {
   id: number;
   name: string;
@@ -8,6 +11,7 @@ export interface Driver {
   contractDuration: number; // 1-3 seasons
   seasonsRemaining: number;
   isPlayer?: boolean;
+  affiliation?: DriverAffiliation;
 }
 
 export interface EngineSupplier {
@@ -26,6 +30,7 @@ export interface Team {
   seniorTeamId?: number | null;
   engineSupplierId: number;
   engineContractRemaining: number; // 2-4 seasons
+  affiliation?: Exclude<DriverAffiliation, null>;
 }
 
 export interface Preset {

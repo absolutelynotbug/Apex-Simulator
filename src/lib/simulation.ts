@@ -1,5 +1,6 @@
 
 
+
 'use server';
 import { generateRaceNarrative } from '@/ai/flows/generate-race-narrative';
 import type {
@@ -248,6 +249,7 @@ async function handleDriverTransfers(
   isAffiliationEnabled: boolean,
   isContractsEnabled: boolean,
   isCareerModeEnabled: boolean,
+  isAffiliateDriverSystemEnabled: boolean,
 ): Promise<{
   updatedDrivers: Driver[];
   transfers: DriverTransfer[];
@@ -629,18 +631,28 @@ async function handleDriverTransfers(
             let newHire: Driver | undefined;
             let newHireIndexInFa = -1;
 
-            // Find a suitable free agent based on prestige
-            for(let j = 0; j < freeAgents.length; j++){
-                const agent = freeAgents[j];
-                const prestigeThreshold = isPrestigeEnabled ? 2 + (agent.rating - 5) * 0.8 : 0; 
-                if(!isPrestigeEnabled || team.prestige > prestigeThreshold || freeAgents.length === 1){
-                    newHire = agent;
-                    newHireIndexInFa = j;
-                    break;
+            if (isAffiliateDriverSystemEnabled && team.affiliation) {
+                const affiliateDriver = freeAgents.find(d => d.affiliation === team.affiliation);
+                if (affiliateDriver) {
+                    newHire = affiliateDriver;
+                    newHireIndexInFa = freeAgents.findIndex(d => d.id === affiliateDriver.id);
+                }
+            }
+
+            // If no affiliate found or system disabled, find a suitable free agent based on prestige
+            if (!newHire) {
+                for(let j = 0; j < freeAgents.length; j++){
+                    const agent = freeAgents[j];
+                    const prestigeThreshold = isPrestigeEnabled ? 2 + (agent.rating - 5) * 0.8 : 0; 
+                    if(!isPrestigeEnabled || team.prestige > prestigeThreshold || freeAgents.length === 1){
+                        newHire = agent;
+                        newHireIndexInFa = j;
+                        break;
+                    }
                 }
             }
             
-            if(newHire){
+            if(newHire && newHireIndexInFa > -1){
                 freeAgents.splice(newHireIndexInFa, 1); // Remove from available free agents
                 const newHireIndexInAll = updatedDrivers.findIndex(d => d.id === newHire!.id);
                 if(newHireIndexInAll !== -1) {
@@ -1062,6 +1074,7 @@ export async function runOffSeason(
   driverVolatility: number,
   regulationChangeImpact: number,
   ratingSystem: RatingSystem,
+  isAffiliateDriverSystemEnabled: boolean,
 ): Promise<OffSeasonResult> {
   let allOffSeasonActivities: OffSeasonActivity[] = [];
 
@@ -1081,6 +1094,7 @@ export async function runOffSeason(
     isAffiliationEnabled,
     isContractsEnabled,
     isCareerModeEnabled,
+    isAffiliateDriverSystemEnabled,
   );
   allOffSeasonActivities.push(...contractActivities);
 
