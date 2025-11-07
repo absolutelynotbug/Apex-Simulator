@@ -147,6 +147,7 @@ export interface SaveState {
       driverVolatility: number;
       regulationChangeImpact: number;
       ratingSystem: RatingSystem;
+      isAffiliateDriverSystemEnabled: boolean;
   };
 }
 

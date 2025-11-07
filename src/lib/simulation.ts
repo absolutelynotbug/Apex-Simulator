@@ -341,6 +341,37 @@ async function handleDriverTransfers(
       }
   }
 
+  // --- PROGRAM SIGNINGS ---
+  if (isAffiliateDriverSystemEnabled) {
+    const teamsWithAffiliations = teams.filter(t => t.affiliation);
+    for (const team of teamsWithAffiliations) {
+        const programDrivers = updatedDrivers.filter(d => d.affiliation === team.affiliation);
+        if (programDrivers.length >= 2) continue; // Program is full
+
+        const potentialRecruits = updatedDrivers.filter(d => 
+            d.teamId === null && 
+            !d.affiliation && 
+            d.age < 24 &&
+            !d.isPlayer
+        ).sort((a,b) => b.rating - a.rating);
+
+        if (potentialRecruits.length === 0) continue;
+
+        const desireToSign = 0.15 + (8 - team.prestige) * 0.05; // Lower prestige teams are more eager
+        if (Math.random() < desireToSign) {
+            const recruit = potentialRecruits[0];
+            const recruitIndex = updatedDrivers.findIndex(d => d.id === recruit.id);
+            if (recruitIndex > -1) {
+                updatedDrivers[recruitIndex].affiliation = team.affiliation!;
+                contractActivities.push({
+                    type: 'offer',
+                    message: `${team.name} has signed ${recruit.name} to their young driver program.`
+                });
+            }
+        }
+    }
+  }
+
 
   // RENEW/REPLACE existing contracts
   if (isContractsEnabled) {
@@ -658,6 +689,7 @@ async function handleDriverTransfers(
                     const originalTeamId = preTransferDrivers.find(d => d.id === newHire!.id)?.teamId ?? null;
                     recordTransfer(transfers, newHire.id, originalTeamId, team.id, preTransferDrivers, teams);
                     updatedDrivers[newHireIndexInAll].teamId = team.id;
+                    updatedDrivers[newHireIndexInAll].affiliation = null; // Driver is no longer a junior
                     if(isContractsEnabled) {
                         const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
                         updatedDrivers[newHireIndexInAll].seasonsRemaining = newDuration;
@@ -1136,3 +1168,4 @@ export async function runOffSeason(
     playerOffers,
   };
 }
+
