@@ -43,7 +43,7 @@ interface DriverEditorProps {
   onDriverTeamChange: (driverId: number, newTeamId: number | null) => void;
   onDriverAffiliationChange: (driverId: number, affiliation: DriverAffiliation) => void;
   onAddDriver: (name: string, age: number, rating: number) => void;
-  onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[]) => void;
+  onBulkAddDrivers: (drivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining' | 'affiliation'>[]) => void;
   onDeleteDriver: (driverId: number) => void;
   isContractsEnabled: boolean;
   isCareerModeEnabled: boolean;
@@ -114,7 +114,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
         const reader = new FileReader();
         reader.onload = (e) => {
             const text = e.target?.result as string;
-            const newDrivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining'>[] = [];
+            const newDrivers: Omit<Driver, 'id' | 'teamId' | 'contractDuration' | 'seasonsRemaining' | 'affiliation'>[] = [];
             const lines = text.split(/\r?\n/);
             lines.forEach(line => {
                 const parts = line.split(',');
@@ -124,7 +124,7 @@ export const DriverEditor = forwardRef<DriverEditorHandles, DriverEditorProps>((
                     const rating = parseFloat(parts[2].trim());
 
                     if (name && !isNaN(age) && !isNaN(rating)) {
-                        newDrivers.push({ name, age, rating: Math.max(1, Math.min(10, rating)) });
+                        newDrivers.push({ name, age, rating: Math.max(1, Math.min(10, rating)), affiliation: null });
                     }
                 }
             });

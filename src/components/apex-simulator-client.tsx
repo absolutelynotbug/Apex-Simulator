@@ -147,54 +147,6 @@ export function ApexSimulatorClient({
   const { toast } = useToast();
   const importFileInputRef = useRef<HTMLInputElement>(null);
   const driverEditorRef = useRef<DriverEditorHandles>(null);
-  
-  useEffect(() => {
-    if (hasAdvanced && seasonResult) {
-      const recalculateOffSeason = async () => {
-        setIsProcessing(true);
-        try {
-          const regulation = regulationChanges.find((r) => r.value === selectedRegulation)!;
-          const result = await advanceToNextSeason(
-            drivers,
-            teams,
-            engineSuppliers,
-            regulation,
-            seasonResult,
-            isPrestigeEnabled,
-            isAffiliationEnabled,
-            isContractsEnabled,
-            isSeasonEventsEnabled,
-            isCareerModeEnabled,
-            driverVolatility,
-            regulationChangeImpact,
-            ratingSystem,
-            isAffiliateDriverSystemEnabled,
-          );
-          
-          setTransferActivity(result.offSeasonActivities.filter(a => a.type !== 'breakthrough' && a.type !== 'issue' && a.type !== 'engine'));
-          setSeasonEvents(result.offSeasonActivities.filter(a => a.type === 'breakthrough' || a.type === 'issue' || a.type === 'engine'));
-          setPlayerOffers(result.playerOffers ?? []);
-
-          // Silently update the state so next recalculation is correct.
-          // This becomes the new source of truth for the next step.
-          setDrivers(result.newDrivers);
-          setTeams(result.newTeams);
-          setEngineSuppliers(result.newEngineSuppliers);
-
-        } catch (error) {
-          console.error('Failed to recalculate off-season:', error);
-          toast({ title: 'Recalculation Error', description: 'Could not update off-season activities.', variant: 'destructive' });
-        } finally {
-          setIsProcessing(false);
-        }
-      };
-      
-      const debounce = setTimeout(recalculateOffSeason, 500);
-      return () => clearTimeout(debounce);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drivers, teams, engineSuppliers]);
-
 
   const handleAddDriver = (name: string, age: number, rating: number) => {
     const newDriver: Driver = {
@@ -296,6 +248,12 @@ export function ApexSimulatorClient({
       variant: 'destructive',
     })
   }
+  
+  const handleEngineRatingChange = (engineId: number, newRating: number) => {
+    setEngineSuppliers(prev => 
+      prev.map(e => e.id === engineId ? { ...e, rating: newRating } : e)
+    );
+  };
 
   const handleTeamRatingChange = (teamId: number, newRating: number) => {
     setTeams((prev) =>
@@ -312,12 +270,6 @@ export function ApexSimulatorClient({
   const handleDriverRatingChange = (driverId: number, newRating: number) => {
     setDrivers((prev) =>
       prev.map((d) => (d.id === driverId ? { ...d, rating: newRating } : d))
-    );
-  };
-  
-  const handleEngineRatingChange = (engineId: number, newRating: number) => {
-    setEngineSuppliers(prev => 
-      prev.map(e => e.id === engineId ? { ...e, rating: newRating } : e)
     );
   };
 
@@ -516,7 +468,18 @@ export function ApexSimulatorClient({
         isAffiliateDriverSystemEnabled,
       );
 
-      setDrivers(result.newDrivers);
+      // Carry over all known drivers, including new free agents, and apply updates.
+      const activeDriverIds = new Set(result.newDrivers.map(d => d.id));
+      const nextSeasonDrivers = drivers
+        .filter(d => activeDriverIds.has(d.id))
+        .map(oldDriver => {
+            const updatedDriver = result.newDrivers.find(nd => nd.id === oldDriver.id);
+            return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
+        });
+      const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
+      const newFreeAgents = result.newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
+      
+      setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
       setTeams(result.newTeams);
       setEngineSuppliers(result.newEngineSuppliers);
       
@@ -676,16 +639,25 @@ export function ApexSimulatorClient({
             const text = e.target?.result as string;
             const loadedState = JSON.parse(text) as SaveState;
 
+            // Basic validation
             if (!loadedState.drivers || !loadedState.teams || !loadedState.settings) {
                 throw new Error("Invalid save file format.");
             }
             
+            // Data migration: ensure affiliation property exists on all drivers
             const migratedDrivers = loadedState.drivers.map(driver => ({
                 ...driver,
                 affiliation: driver.affiliation !== undefined ? driver.affiliation : null,
             }));
 
-            // Restore settings first
+            // Restore state
+            setTeams(loadedState.teams);
+            setDrivers(migratedDrivers);
+            setEngineSuppliers(loadedState.engineSuppliers || initialEngineSuppliers);
+            setSeasonNumber(loadedState.seasonNumber || 1);
+            setCareerStats(loadedState.careerStats || []);
+
+            // Restore settings
             const { settings } = loadedState;
             setIsPrestigeEnabled(settings.isPrestigeEnabled);
             setIsAffiliationEnabled(settings.isAffiliationEnabled);
@@ -696,16 +668,11 @@ export function ApexSimulatorClient({
             setDriverVolatility(settings.driverVolatility);
             setRegulationChangeImpact(settings.regulationChangeImpact);
             setRatingSystem(settings.ratingSystem);
+            // Default to true if the setting is missing from an old save file
             setIsAffiliateDriverSystemEnabled(settings.isAffiliateDriverSystemEnabled ?? true);
 
-            // Restore game state
-            setTeams(loadedState.teams);
-            setDrivers(migratedDrivers);
-            setEngineSuppliers(loadedState.engineSuppliers || initialEngineSuppliers);
-            setSeasonNumber(loadedState.seasonNumber || 1);
-            setCareerStats(loadedState.careerStats || []);
 
-            // Reset transient UI state
+            // Reset transient state
             setSeasonResult(null);
             setTransferActivity([]);
             setSeasonEvents([]);
@@ -719,6 +686,7 @@ export function ApexSimulatorClient({
             console.error("Failed to load save file:", error);
             toast({ title: "Load Failed", description: "The selected file is not a valid career save.", variant: "destructive" });
         } finally {
+            // Reset file input to allow re-uploading the same file
             if (importFileInputRef.current) {
                 importFileInputRef.current.value = "";
             }
@@ -1042,7 +1010,7 @@ export function ApexSimulatorClient({
                       </TabsTrigger>
                       <TabsTrigger value="engines">
                         <Zap className="mr-2" />
-                        Engines
+                        Powertrains
                       </TabsTrigger>
                     </TabsList>
                     <TabsContent value="teams" className="mt-4">
@@ -1080,6 +1048,7 @@ export function ApexSimulatorClient({
                         engineSuppliers={engineSuppliers}
                         teams={teams}
                         onEngineRatingChange={handleEngineRatingChange}
+                        onAddEngine={handleAddEngine}
                         onDeleteEngine={handleDeleteEngine}
                       />
                     </TabsContent>
