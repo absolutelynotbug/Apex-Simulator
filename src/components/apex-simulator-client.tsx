@@ -525,18 +525,7 @@ export function ApexSimulatorClient({
         isAffiliateDriverSystemEnabled,
       );
       
-      const activeDriverIds = new Set(newDrivers.map(d => d.id));
-      const nextSeasonDrivers = drivers
-        .filter(d => activeDriverIds.has(d.id))
-        .map(oldDriver => {
-            const updatedDriver = newDrivers.find(nd => nd.id === oldDriver.id);
-            return updatedDriver ? { ...oldDriver, ...updatedDriver } : oldDriver;
-        });
-
-      const existingIds = new Set(nextSeasonDrivers.map(d => d.id));
-      const newFreeAgents = newDrivers.filter(d => !existingIds.has(d.id) && d.teamId === null);
-      
-      setDrivers([...nextSeasonDrivers, ...newFreeAgents]);
+      setDrivers(newDrivers);
       setTeams(newTeams);
       setEngineSuppliers(newEngineSuppliers);
       setSeasonNumber(prev => prev + 1);
@@ -1172,4 +1161,3 @@ export function ApexSimulatorClient({
   );
 }
 
-    
