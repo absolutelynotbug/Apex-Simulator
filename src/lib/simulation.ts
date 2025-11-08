@@ -639,15 +639,15 @@ async function handleDriverTransfers(
     }
   }
 
-  // Update free agents list after potential star moves
+  // Update free agents list after potential star moves and contract decisions
   freeAgents = updatedDrivers.filter(d => d.teamId === null && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id))
     .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
 
   // Identify teams with open seats
   const teamDriverCounts: {[teamId: number]: number} = {};
-  updatedDrivers.filter(d => d.teamId !== null).forEach(d => {
+  updatedDrivers.forEach(d => {
     if (d.teamId) {
-       teamDriverCounts[d.teamId] = (teamDriverCounts[d.id] || 0) + 1;
+       teamDriverCounts[d.teamId] = (teamDriverCounts[d.teamId] || 0) + 1;
     }
   });
   
