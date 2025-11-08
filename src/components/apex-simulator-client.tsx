@@ -592,10 +592,6 @@ export function ApexSimulatorClient({
   };
 
   const handleExportSave = () => {
-    if (!isCareerModeEnabled) {
-        toast({ title: "Export Failed", description: "Save export is only available in Career Mode.", variant: "destructive" });
-        return;
-    }
     const saveState: SaveState = {
         teams,
         drivers,
@@ -1112,5 +1108,3 @@ export function ApexSimulatorClient({
     </div>
   );
 }
-
-    
