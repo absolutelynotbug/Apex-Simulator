@@ -357,7 +357,7 @@ async function handleDriverTransfers(
             const scoreB = b.rating - (b.age * 0.05);
             return scoreB - scoreA;
         });
-
+        
         if (potentialRecruits.length === 0) continue;
 
         const desireToSign = 0.15 + (8 - team.prestige) * 0.05; // Lower prestige teams are more eager
@@ -428,45 +428,8 @@ async function handleDriverTransfers(
              lockedDrivers.push(updatedDrivers[driverIndex]);
          } else {
              // --- TEAM REPLACES DRIVER ---
-             const currentFreeAgents = updatedDrivers.filter(d => d.teamId === null && d.id !== driver.id && !lockedDrivers.some(ld => ld.id === d.id)).sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
-             
-             // Find a replacement ONLY if they are better than the current driver
-             const replacement = currentFreeAgents.find(fa => calculateFormAdjustedRating(fa) > calculateFormAdjustedRating(driver));
-
-             if (replacement) {
-                 const replacementIndex = updatedDrivers.findIndex(d => d.id === replacement.id);
-                 const oldDriverIndex = updatedDrivers.findIndex(d => d.id === driver.id);
-                 if (replacementIndex === -1 || oldDriverIndex === -1) continue;
-                 
-                 // Old driver becomes a free agent
-                 updatedDrivers[oldDriverIndex].teamId = null;
-
-                 // New driver joins team
-                 updatedDrivers[replacementIndex].teamId = team.id;
-                 const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 years
-                 updatedDrivers[replacementIndex].seasonsRemaining = newDuration;
-                 updatedDrivers[replacementIndex].contractDuration = newDuration;
-                 
-                 contractActivities.push({
-                     type: 'transfer',
-                     driverName: replacement.name,
-                     message: `${team.name} signs ${replacement.name} to a ${newDuration}-year contract, replacing ${driver.name}.`
-                 });
-                 // Lock the new hire
-                 lockedDrivers.push(updatedDrivers[replacementIndex]);
-
-             } else {
-                 // No suitable replacement found, renew the current driver's contract out of necessity
-                 const newDuration = 1; // 1-year deal
-                 updatedDrivers[driverIndex].seasonsRemaining = newDuration;
-                 updatedDrivers[driverIndex].contractDuration = newDuration;
-                 contractActivities.push({
-                     type: 'contract',
-                     driverName: driver.name,
-                     message: `${driver.name} signs a new ${newDuration}-year contract with ${team.name}.`
-                 });
-                 lockedDrivers.push(updatedDrivers[driverIndex]);
-             }
+             updatedDrivers[driverIndex].teamId = null; // Driver is now a free agent
+             // The seat will be filled in the free agency phase later
          }
       }
   }
@@ -585,7 +548,6 @@ async function handleDriverTransfers(
       }
   }
 
-
   // --- "STAR DRIVER" INTER-TEAM TRANSFERS (Prestige-based, contract-aware, skip player) ---
   if(isPrestigeEnabled){
     const outOfContractDrivers = updatedDrivers.filter(d => (isContractsEnabled ? d.seasonsRemaining === 0 : d.teamId !== null) && d.teamId && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id));
@@ -601,7 +563,6 @@ async function handleDriverTransfers(
 
         if(starMidDrivers.length > 0) {
             const starDriver = starMidDrivers[0]; // The best performing young driver
-            const starDriverIndex = updatedDrivers.findIndex(d => d.id === starDriver.id);
             
             // Find a top team that could use an upgrade
             for(const topTeam of topTeams){
@@ -611,24 +572,22 @@ async function handleDriverTransfers(
 
                 if(driversInNeed.length > 0){
                     const worstTopDriver = driversInNeed[0]; // The underperformer on the top team
-                    const worstTopDriverIndex = updatedDrivers.findIndex(d => d.id === worstTopDriver.id);
                     
                     // If the star is a significant upgrade and there's interest, perform the swap
                     if (calculateFormAdjustedRating(starDriver) > calculateFormAdjustedRating(worstTopDriver) + 0.5 && Math.random() < 0.5) {
+                        const starDriverIndex = updatedDrivers.findIndex(d => d.id === starDriver.id);
+                        const worstTopDriverIndex = updatedDrivers.findIndex(d => d.id === worstTopDriver.id);
+                        
                         recordTransfer(transfers, starDriver.id, starDriver.teamId, topTeam.id, preTransferDrivers, teams);
                         recordTransfer(transfers, worstTopDriver.id, topTeam.id, null, preTransferDrivers, teams);
                         
-                        // Star driver moves to top team
                         if (starDriverIndex > -1) {
                             updatedDrivers[starDriverIndex].teamId = topTeam.id;
                             lockedDrivers.push(updatedDrivers[starDriverIndex]);
                         }
                         
-                        // Displaced driver becomes a free agent
                         if (worstTopDriverIndex > -1) {
                             updatedDrivers[worstTopDriverIndex].teamId = null;
-                            // Prepend to free agents to give them priority for a good seat
-                            freeAgents.unshift(updatedDrivers[worstTopDriverIndex]);
                         }
 
                         break; // Only one big swap per off-season
@@ -639,76 +598,98 @@ async function handleDriverTransfers(
     }
   }
 
-  // Update free agents list after potential star moves and contract decisions
-  freeAgents = updatedDrivers.filter(d => d.teamId === null && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id))
+  // --- START OF SEAT FILLING LOGIC ---
+
+  // Update free agents list after all contract renewals/non-renewals
+  let availableFreeAgents = updatedDrivers.filter(d => d.teamId === null && !d.isPlayer && !lockedDrivers.some(ld => ld.id === d.id))
     .sort((a,b) => calculateFormAdjustedRating(b) - calculateFormAdjustedRating(a));
 
-  // Identify teams with open seats
-  const teamDriverCounts: {[teamId: number]: number} = {};
-  updatedDrivers.forEach(d => {
-    if (d.teamId) {
-       teamDriverCounts[d.teamId] = (teamDriverCounts[d.teamId] || 0) + 1;
-    }
-  });
-  
-  let teamsWithOpenSeats = teams
-    .filter(t => (teamDriverCounts[t.id] || 0) < 2)
-    .sort((a,b) => (isPrestigeEnabled ? (b.prestige - a.prestige) : (b.performanceRating - a.performanceRating)));
+  // Sort teams by prestige to give better teams first pick of free agents.
+  const teamsSortedByPrestige = [...teams].sort((a,b) => (isPrestigeEnabled ? (b.prestige - a.prestige) : (b.performanceRating - a.performanceRating)));
 
+  // --- STAGE 1: EXCLUSIVE AFFILIATE HIRING ---
+  if (isAffiliateDriverSystemEnabled) {
+      for (const team of teamsSortedByPrestige) {
+          const teamDriverCount = updatedDrivers.filter(d => d.teamId === team.id).length;
+          if (teamDriverCount >= 2) continue; // Team is full
 
-  // Fill any remaining open seats with best available free agents
-  for (const team of teamsWithOpenSeats) {
-     const seatsToFill = 2 - (teamDriverCounts[team.id] || 0);
-     for (let i=0; i<seatsToFill; i++) {
-        if(freeAgents.length > 0) {
-            let newHire: Driver | undefined;
-            let newHireIndexInFa = -1;
-
-            // **PRIORITY HIRING**: Check for an affiliate driver first.
-            if (isAffiliateDriverSystemEnabled && team.affiliation) {
-                const affiliateDriverIndex = freeAgents.findIndex(d => d.affiliation === team.affiliation);
-                if (affiliateDriverIndex !== -1) {
-                    newHire = freeAgents[affiliateDriverIndex];
-                    newHireIndexInFa = affiliateDriverIndex;
-                }
-            }
-            
-            // If no affiliate found or system disabled, find a suitable free agent based on prestige
-            if (!newHire) {
-                for(let j = 0; j < freeAgents.length; j++){
-                    const agent = freeAgents[j];
-                    const prestigeThreshold = isPrestigeEnabled ? 2 + (agent.rating - 5) * 0.8 : 0; 
-                    if(!isPrestigeEnabled || team.prestige > prestigeThreshold || freeAgents.length === 1){
-                        newHire = agent;
-                        newHireIndexInFa = j;
-                        break;
-                    }
-                }
-            }
-            
-            if(newHire && newHireIndexInFa > -1){
-                freeAgents.splice(newHireIndexInFa, 1); // Remove from available free agents
-                const newHireIndexInAll = updatedDrivers.findIndex(d => d.id === newHire!.id);
-                if(newHireIndexInAll !== -1) {
-                    const originalTeamId = preTransferDrivers.find(d => d.id === newHire!.id)?.teamId ?? null;
-                    recordTransfer(transfers, newHire.id, originalTeamId, team.id, preTransferDrivers, teams);
-                    updatedDrivers[newHireIndexInAll].teamId = team.id;
-                    updatedDrivers[newHireIndexInAll].affiliation = null; // Driver is no longer a junior
-                    if(isContractsEnabled) {
-                        const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
-                        updatedDrivers[newHireIndexInAll].seasonsRemaining = newDuration;
-                        updatedDrivers[newHireIndexInAll].contractDuration = newDuration;
-                        contractActivities.push({
-                            type: 'transfer',
-                            driverName: newHire.name,
-                            message: `${newHire.name} signs a ${newDuration}-year contract with ${team.name}.`
-                        });
-                    }
-                }
-            }
-        }
-     }
+          if (team.affiliation) {
+              const affiliateDriverIndex = availableFreeAgents.findIndex(d => d.affiliation === team.affiliation);
+              if (affiliateDriverIndex !== -1) {
+                  const newHire = availableFreeAgents[affiliateDriverIndex];
+                  
+                  // Remove from free agents and assign to team
+                  availableFreeAgents.splice(affiliateDriverIndex, 1);
+                  const newHireIndexInAll = updatedDrivers.findIndex(d => d.id === newHire.id);
+                  
+                  if (newHireIndexInAll !== -1) {
+                      const originalTeamId = preTransferDrivers.find(d => d.id === newHire.id)?.teamId ?? null;
+                      recordTransfer(transfers, newHire.id, originalTeamId, team.id, preTransferDrivers, teams);
+                      
+                      updatedDrivers[newHireIndexInAll].teamId = team.id;
+                      updatedDrivers[newHireIndexInAll].affiliation = null; // Driver is no longer just an affiliate
+                      
+                      if(isContractsEnabled) {
+                          const newDuration = Math.floor(Math.random() * 2) + 1; // 1-2 years for a promotion
+                          updatedDrivers[newHireIndexInAll].seasonsRemaining = newDuration;
+                          updatedDrivers[newHireIndexInAll].contractDuration = newDuration;
+                          contractActivities.push({
+                              type: 'transfer',
+                              driverName: newHire.name,
+                              message: `${newHire.name} is promoted from the program to a race seat at ${team.name}.`
+                          });
+                      }
+                  }
+              }
+          }
+      }
   }
+
+  // --- STAGE 2: GENERAL FREE AGENCY FOR REMAINING SEATS ---
+  for (const team of teamsSortedByPrestige) {
+      const teamDriverCount = updatedDrivers.filter(d => d.teamId === team.id).length;
+      let seatsToFill = 2 - teamDriverCount;
+
+      while (seatsToFill > 0 && availableFreeAgents.length > 0) {
+          let newHire: Driver | undefined;
+          let newHireIndexInFa = -1;
+
+          // Find the best available agent the team would be interested in
+          for(let i = 0; i < availableFreeAgents.length; i++) {
+              const agent = availableFreeAgents[i];
+              const prestigeThreshold = isPrestigeEnabled ? 2 + (agent.rating - 5) * 0.8 : 0; 
+              if(!isPrestigeEnabled || team.prestige > prestigeThreshold || availableFreeAgents.length === 1) {
+                  newHire = agent;
+                  newHireIndexInFa = i;
+                  break;
+              }
+          }
+          
+          if (newHire && newHireIndexInFa > -1) {
+              availableFreeAgents.splice(newHireIndexInFa, 1); // Remove from available free agents
+              const newHireIndexInAll = updatedDrivers.findIndex(d => d.id === newHire!.id);
+              if (newHireIndexInAll !== -1) {
+                  const originalTeamId = preTransferDrivers.find(d => d.id === newHire!.id)?.teamId ?? null;
+                  recordTransfer(transfers, newHire.id, originalTeamId, team.id, preTransferDrivers, teams);
+                  
+                  updatedDrivers[newHireIndexInAll].teamId = team.id;
+
+                  if (isContractsEnabled) {
+                      const newDuration = Math.floor(Math.random() * 3) + 1; // 1-3 seasons
+                      updatedDrivers[newHireIndexInAll].seasonsRemaining = newDuration;
+                      updatedDrivers[newHireIndexInAll].contractDuration = newDuration;
+                      contractActivities.push({
+                          type: 'transfer',
+                          driverName: newHire.name,
+                          message: `${newHire.name} signs a ${newDuration}-year contract with ${team.name}.`
+                      });
+                  }
+              }
+          }
+          seatsToFill--;
+      }
+  }
+
 
   return { updatedDrivers, transfers, contractActivities, playerOffers };
 }
