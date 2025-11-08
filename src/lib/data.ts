@@ -37,9 +37,9 @@ const races: Race[] = [
 ];
 
 const regulationChanges: RegulationChange[] = [
-  { label: 'Small', value: 'small', min: -1, max: 1 },
-  { label: 'Medium', value: 'medium', min: -2, max: 2 },
-  { label: 'Big', value: 'big', min: -3, max: 3 },
+  { label: 'Small', value: 'small', min: -0.5, max: 0.5 },
+  { label: 'Medium', value: 'medium', min: -1, max: 1 },
+  { label: 'Big', value: 'big', min: -1.5, max: 1.5 },
 ];
 
 export const getInitialData = () => ({
