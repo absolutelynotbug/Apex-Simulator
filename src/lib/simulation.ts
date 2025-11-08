@@ -714,16 +714,16 @@ async function handleRatingChanges(
   offSeasonActivities: OffSeasonActivity[];
 }> {
   let newDrivers: Driver[];
+  const driverHadTeamLastSeason = (driverId: number): boolean => {
+    return seasonResult.driverStandings.some(s => s.driverId === driverId);
+  }
 
   if (ratingSystem === 'random') {
     newDrivers = currentDrivers.map((driver) => {
       let change = 0;
       const currentRating = driver.rating;
       
-      const driverPreviousTeam = seasonResult.driverStandings.find(s => s.driverId === driver.id)?.teamName;
-      const wasOnGrid = !!driverPreviousTeam;
-
-      if (!wasOnGrid) {
+      if (!driverHadTeamLastSeason(driver.id)) {
         change = (Math.random() * 3 - 1.5) * driverVolatility; // Random change for free agents
       } else {
         const standing = seasonResult.driverStandings.find((s) => s.driverId === driver.id);
@@ -763,6 +763,11 @@ async function handleRatingChanges(
         const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
         const isYoungDriver = driver.age < 23;
         const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
+
+        if(!driverHadTeamLastSeason(driver.id)) {
+            // Do not apply performance-based changes for drivers who weren't on the grid
+            return driver;
+        }
 
         // Age boost/penalty
         const score = driver.rating - (driver.age * 0.05);
@@ -885,59 +890,54 @@ async function handleRatingChanges(
   }
 
   let newTeams: Team[];
+  let newEngineSuppliers: EngineSupplier[];
 
   if (ratingSystem === 'progressive') {
-    const preSeasonRanking = [...updatedTeams]
-      .sort((a, b) => b.performanceRating - a.performanceRating)
-      .map((team, index) => ({ teamId: team.id, expectedPosition: index + 1 }));
-
     newTeams = updatedTeams.map(team => {
       const standing = seasonResult.constructorStandings.find(s => s.teamId === team.id);
-      const ranking = preSeasonRanking.find(r => r.teamId === team.id);
 
       let perfChange = 0;
       
-      // Pointless season penalty
-      if (standing && standing.points === 0) {
-        perfChange -= 0.5;
-      }
-
-      // Driver rating contribution
       const teamDrivers = newDrivers.filter(d => d.teamId === team.id);
-      for(const driver of teamDrivers) {
-          if (driver.rating >= 8.0) {
-              perfChange += 0.2;
-          }
+      if (standing) {
+          const expectedPosition = newTeams.sort((a,b) => b.performanceRating - a.performanceRating).findIndex(t => t.id === team.id) + 1;
+          const performanceDelta = expectedPosition - standing.position; // Positive = over-performance
+          perfChange += performanceDelta * 0.1; // More gradual change
       }
 
-      if (standing && ranking) {
-        const performanceDelta = ranking.expectedPosition - standing.position; // Positive = over-performance
-
-        if (performanceDelta >= 3) {
-          perfChange += 0.25 + ((performanceDelta -2) * 0.1);
-        } else if (performanceDelta >= 1) {
-          perfChange += 0.15;
-        } else if (performanceDelta === 0) {
-          // No change
-        } else if (performanceDelta >= -2) {
-          perfChange += -0.2;
-        } else {
-          perfChange += -0.25 + ((performanceDelta + 2) * 0.1);
-        }
+      if (teamDrivers.length > 0) {
+          const avgDriverQuality = teamDrivers.reduce((acc, d) => acc + d.rating, 0) / teamDrivers.length;
+          if (avgDriverQuality > 8.0) perfChange += 0.1;
       }
-      
+
       let newPrestige = team.prestige;
       if (isPrestigeEnabled && standing) {
-          let prestigeChange = 0;
-          if (standing.position <= 3) prestigeChange = Math.random() * 1.0 + 0.5;
-          else if (standing.position <= 5) prestigeChange = Math.random() * 0.5;
-          else if (standing.position > 7) prestigeChange = Math.random() * -0.5 - 0.5;
+          let prestigeChange = (6 - standing.position) * 0.25; // P1 = +1.25, P10 = -1
           newPrestige = Math.max(1, Math.min(10, team.prestige + prestigeChange));
       }
 
       return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
     });
-  } else {
+
+    newEngineSuppliers = currentEngineSuppliers.map(engine => {
+        // R&D Momentum (Push Forward) - bigger gains for lower rated engines
+        const rAndDGain = 0.4 * ((10 - engine.rating) / 10);
+        
+        // Technological Obsolescence (Pull Backward) - bigger losses for higher rated engines
+        const obsolescenceLoss = 0.2 * (engine.rating / 10);
+        
+        let ratingChange = rAndDGain - obsolescenceLoss;
+        
+        // Add regulation change impact
+        const regMin = regulationChange.min / 2; // smaller impact for progressive
+        const regMax = regulationChange.max / 2;
+        ratingChange += (Math.random() * (regMax - regMin) + regMin) * regulationChangeImpact;
+
+        const newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
+        return { ...engine, rating: newRating };
+    });
+
+  } else { // Random system
     newTeams = updatedTeams.map((team) => {
         let perfChange = (Math.random() * (regulationChange.max - regulationChange.min) + regulationChange.min) * regulationChangeImpact;
         
@@ -955,23 +955,23 @@ async function handleRatingChanges(
 
         return { ...team, performanceRating: team.performanceRating + perfChange, prestige: newPrestige };
     });
+
+    newEngineSuppliers = currentEngineSuppliers.map(engine => {
+        let minChange = -1;
+        let maxChange = 1;
+
+        if (regulationChange.value === 'medium' || regulationChange.value === 'big') {
+            minChange = -2;
+            maxChange = 2;
+        }
+        
+        const ratingChange = (Math.random() * (maxChange - minChange) + minChange) * regulationChangeImpact;
+        const newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
+
+        return { ...engine, rating: newRating };
+    });
   }
   
-  let newEngineSuppliers = currentEngineSuppliers.map(engine => {
-      let minChange = -1;
-      let maxChange = 1;
-
-      if (regulationChange.value === 'medium' || regulationChange.value === 'big') {
-          minChange = -2;
-          maxChange = 2;
-      }
-      
-      const ratingChange = (Math.random() * (maxChange - minChange) + minChange) * regulationChangeImpact;
-      const newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
-
-      return { ...engine, rating: newRating };
-  });
-
   if (isSeasonEventsEnabled) {
       const eventMagnitude = Math.abs(regulationChange.max);
       
