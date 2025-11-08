@@ -715,7 +715,11 @@ async function handleRatingChanges(
 }> {
   let newDrivers: Driver[];
   const driverHadTeamLastSeason = (driverId: number): boolean => {
-    return seasonResult.driverStandings.some(s => s.driverId === driverId);
+    // Check if the driver was in the standings, which means they were on a team.
+    // Also check the original `currentDrivers` list in case they were a reserve who didn't race.
+    const standing = seasonResult.driverStandings.some(s => s.driverId === driverId);
+    const wasOnTeam = currentDrivers.find(d => d.id === driverId)?.teamId !== null;
+    return standing || wasOnTeam;
   }
 
   if (ratingSystem === 'random') {
@@ -760,14 +764,15 @@ async function handleRatingChanges(
   } else { // Progressive system
      newDrivers = currentDrivers.map(driver => {
         let ratingChange = 0;
-        const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
-        const isYoungDriver = driver.age < 23;
-        const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
-
+        
         if(!driverHadTeamLastSeason(driver.id)) {
             // Do not apply performance-based changes for drivers who weren't on the grid
             return driver;
         }
+        
+        const standing = seasonResult.driverStandings.find(s => s.driverId === driver.id);
+        const isYoungDriver = driver.age < 23;
+        const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
 
         // Age boost/penalty
         const score = driver.rating - (driver.age * 0.05);
@@ -920,20 +925,17 @@ async function handleRatingChanges(
     });
 
     newEngineSuppliers = currentEngineSuppliers.map(engine => {
-        // R&D Momentum (Push Forward) - bigger gains for lower rated engines
-        const rAndDGain = 0.4 * ((10 - engine.rating) / 10);
+        const teamsUsingEngine = updatedTeams.filter(t => t.engineSupplierId === engine.id);
+        const ratingChange = teamsUsingEngine.length * 0.1;
         
-        // Technological Obsolescence (Pull Backward) - bigger losses for higher rated engines
-        const obsolescenceLoss = 0.2 * (engine.rating / 10);
-        
-        let ratingChange = rAndDGain - obsolescenceLoss;
-        
-        // Add regulation change impact
-        const regMin = regulationChange.min / 2; // smaller impact for progressive
-        const regMax = regulationChange.max / 2;
-        ratingChange += (Math.random() * (regMax - regMin) + regMin) * regulationChangeImpact;
+        let newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
 
-        const newRating = Math.max(1, Math.min(10, engine.rating + ratingChange));
+        // Also apply a smaller regulation change impact
+        const regMin = regulationChange.min / 4; 
+        const regMax = regulationChange.max / 4;
+        const regImpact = (Math.random() * (regMax - regMin) + regMin) * regulationChangeImpact;
+        newRating = Math.max(1, Math.min(10, newRating + regImpact));
+
         return { ...engine, rating: newRating };
     });
 
