@@ -350,10 +350,13 @@ async function handleDriverTransfers(
 
         const potentialRecruits = updatedDrivers.filter(d => 
             d.teamId === null && 
-            !d.affiliation && 
-            d.age < 24 &&
+            !d.affiliation &&
             !d.isPlayer
-        ).sort((a,b) => b.rating - a.rating);
+        ).sort((a,b) => {
+            const scoreA = a.rating - (a.age * 0.05);
+            const scoreB = b.rating - (b.age * 0.05);
+            return scoreB - scoreA;
+        });
 
         if (potentialRecruits.length === 0) continue;
 
@@ -1168,4 +1171,3 @@ export async function runOffSeason(
     playerOffers,
   };
 }
-
