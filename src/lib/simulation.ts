@@ -647,7 +647,7 @@ async function handleDriverTransfers(
   const teamDriverCounts: {[teamId: number]: number} = {};
   updatedDrivers.filter(d => d.teamId !== null).forEach(d => {
     if (d.teamId) {
-       teamDriverCounts[d.teamId] = (teamDriverCounts[d.teamId] || 0) + 1;
+       teamDriverCounts[d.teamId] = (teamDriverCounts[d.id] || 0) + 1;
     }
   });
   
@@ -664,11 +664,12 @@ async function handleDriverTransfers(
             let newHire: Driver | undefined;
             let newHireIndexInFa = -1;
 
+            // **PRIORITY HIRING**: Check for an affiliate driver first.
             if (isAffiliateDriverSystemEnabled && team.affiliation) {
-                const affiliateDriver = freeAgents.find(d => d.affiliation === team.affiliation);
-                if (affiliateDriver) {
-                    newHire = affiliateDriver;
-                    newHireIndexInFa = freeAgents.findIndex(d => d.id === affiliateDriver.id);
+                const affiliateDriverIndex = freeAgents.findIndex(d => d.affiliation === team.affiliation);
+                if (affiliateDriverIndex !== -1) {
+                    newHire = freeAgents[affiliateDriverIndex];
+                    newHireIndexInFa = affiliateDriverIndex;
                 }
             }
             
@@ -764,7 +765,8 @@ async function handleRatingChanges(
 
       let ratingChange = Math.max(-2, Math.min(2, change));
       
-      if (driver.age <= 20) {
+      const score = driver.rating - (driver.age * 0.05);
+      if (score <= 5) {
           ratingChange += 0.5 * driverVolatility;
       }
       
@@ -780,7 +782,8 @@ async function handleRatingChanges(
         const teammate = currentDrivers.find(d => d.teamId === driver.teamId && d.id !== driver.id);
 
         // Age boost/penalty
-        if (isYoungDriver) {
+        const score = driver.rating - (driver.age * 0.05);
+        if (score <= 5) {
             ratingChange += 0.2;
         } else if (driver.age >= 35 && driver.age <= 39) {
             ratingChange -= 0.2;
@@ -829,7 +832,8 @@ async function handleRatingChanges(
                         }
                     } else { // Driver finished behind
                         // Young drivers are immune to teammate penalty
-                        if (!isYoungDriver && positionDiff <= -3) {
+                        const score = driver.rating - (driver.age * 0.05);
+                        if (score >= 5 && positionDiff <= -3) {
                             const penalty = (Math.abs(positionDiff) - 2) * -0.2;
                             ratingChange += penalty;
                         }
