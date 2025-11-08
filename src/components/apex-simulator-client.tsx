@@ -910,12 +910,10 @@ export function ApexSimulatorClient({
                   <span>Season: {seasonNumber}</span>
               </div>
               <div className='flex items-center gap-2'>
-                {isCareerModeEnabled && (
-                  <Button onClick={handleExportSave} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
-                      <Download size={12} className="mr-1" />
-                      Export Save
-                  </Button>
-                )}
+                <Button onClick={handleExportSave} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
+                    <Download size={12} className="mr-1" />
+                    Export Save
+                </Button>
                 <Button onClick={handleResetToDefault} variant="link" className="text-xs h-auto p-0 text-muted-foreground/80">
                     <RefreshCw size={12} className="mr-1" />
                     Reset Simulation
