@@ -713,18 +713,20 @@ async function handleRatingChanges(
   newEngineSuppliers: EngineSupplier[];
   offSeasonActivities: OffSeasonActivity[];
 }> {
-  let newDrivers = [...currentDrivers];
+  let newDrivers: Driver[];
 
   if (ratingSystem === 'random') {
     newDrivers = currentDrivers.map((driver) => {
       let change = 0;
       const currentRating = driver.rating;
+      
+      const driverPreviousTeam = seasonResult.driverStandings.find(s => s.driverId === driver.id)?.teamName;
+      const wasOnGrid = !!driverPreviousTeam;
 
-      if (driver.teamId === null) {
-        change = (Math.random() * 3 - 1.5) * driverVolatility; // Random change between -1.5 and 1.5
+      if (!wasOnGrid) {
+        change = (Math.random() * 3 - 1.5) * driverVolatility; // Random change for free agents
       } else {
         const standing = seasonResult.driverStandings.find((s) => s.driverId === driver.id);
-        
         if (standing) {
           if (standing.position <= 5) {
             change = (Math.random() * 1.5) * driverVolatility;
@@ -734,7 +736,7 @@ async function handleRatingChanges(
             change = (Math.random() * 2 - 1) * driverVolatility;
           }
         } else {
-          change = (Math.random() * 2 - 1) * driverVolatility; 
+           change = (Math.random() * 2 - 1.2) * driverVolatility; // penalty if no standing
         }
       }
 
@@ -1097,7 +1099,22 @@ export async function runOffSeason(
 ): Promise<OffSeasonResult> {
   let allOffSeasonActivities: OffSeasonActivity[] = [];
 
-  const { agedDrivers, retiredDrivers } = await handleRetirementsAndAging(currentDrivers);
+  const { newDrivers: driversAfterRatingChanges, newTeams, newEngineSuppliers, offSeasonActivities: ratingChangeActivities } = await handleRatingChanges(
+    seasonResult,
+    currentDrivers,
+    currentTeams,
+    currentEngineSuppliers,
+    regulationChange,
+    isPrestigeEnabled,
+    isContractsEnabled,
+    isSeasonEventsEnabled,
+    driverVolatility,
+    regulationChangeImpact,
+    ratingSystem,
+  );
+  allOffSeasonActivities.push(...ratingChangeActivities);
+
+  const { agedDrivers, retiredDrivers } = await handleRetirementsAndAging(driversAfterRatingChanges);
   const retirementActivities: OffSeasonActivity[] = retiredDrivers.map(d => ({
     type: 'retirement',
     driverName: d.name,
@@ -1108,7 +1125,7 @@ export async function runOffSeason(
   const { updatedDrivers, transfers, contractActivities, playerOffers } = await handleDriverTransfers(
     seasonResult,
     agedDrivers,
-    currentTeams,
+    newTeams,
     isPrestigeEnabled,
     isAffiliationEnabled,
     isContractsEnabled,
@@ -1133,23 +1150,8 @@ export async function runOffSeason(
   });
   allOffSeasonActivities.push(...transferActivities);
 
-  const { newDrivers, newTeams, newEngineSuppliers, offSeasonActivities: ratingChangeActivities } = await handleRatingChanges(
-    seasonResult,
-    updatedDrivers,
-    currentTeams,
-    currentEngineSuppliers,
-    regulationChange,
-    isPrestigeEnabled,
-    isContractsEnabled,
-    isSeasonEventsEnabled,
-    driverVolatility,
-    regulationChangeImpact,
-    ratingSystem,
-  );
-  allOffSeasonActivities.push(...ratingChangeActivities);
-
   return {
-    newDrivers,
+    newDrivers: updatedDrivers,
     newTeams,
     newEngineSuppliers,
     offSeasonActivities: allOffSeasonActivities,
